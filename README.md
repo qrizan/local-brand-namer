@@ -27,20 +27,20 @@ User mengisi konteks usaha seperti jenis produk, calon pembeli, segmen harga, ka
 ## Tech Stack
 
 - Vanilla JavaScript
-- Vite
-- Tailwind CSS v4
-- DaisyUI
-- Express
-- OpenAI SDK
-- Express Rate Limit
-- Docker
-- Cloudflare Pages + Functions
-- Cloudflare AI Gateway
+- [Vite](https://vite.dev)
+- [Tailwind CSS v4](https://tailwindcss.com)
+- [DaisyUI](https://daisyui.com)
+- [Express](https://expressjs.com)
+- [OpenAI SDK](https://github.com/openai/openai-node)
+- [Express Rate Limit](https://github.com/express-rate-limit/express-rate-limit)
+- [Docker](https://www.docker.com)
+- [Cloudflare Pages + Functions](https://developers.cloudflare.com/pages)
+- [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway)
 
 ## Project Structure
 
 ```text
-.
+local-brand-namer/
 ├── index.html
 ├── index.js
 ├── style.css
