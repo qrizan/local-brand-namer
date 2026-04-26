@@ -1,0 +1,198 @@
+/* Aktifkan Tailwind CSS v4 */
+@import "tailwindcss";
+
+/* Aktifkan DaisyUI dengan tema night sebagai default */
+@plugin "daisyui" {
+  themes: night --default;
+}
+
+
+/* Fade-in saat output muncul */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.4s ease forwards;
+}
+
+
+/* Radio button styling — unselected: outline tipis, selected: solid subtle */
+.join input[type="radio"] {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.join input[type="radio"]:checked {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: white;
+}
+
+.option-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.option-grid-4,
+.option-grid-5 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.option-grid input[type="radio"] {
+  width: 100%;
+  min-height: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.75rem;
+}
+
+.option-grid input[type="radio"]:checked {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: white;
+}
+
+@media (min-width: 640px) {
+  .option-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .option-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.name-result {
+  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.name-result:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+
+.overall-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.125rem;
+  min-width: 3.5rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: white;
+  line-height: 1;
+}
+
+.overall-score span {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.overall-score small {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.7rem;
+}
+
+.result-note {
+  margin-top: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.8rem;
+}
+
+.score-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem 0.875rem;
+  margin-top: 1rem;
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 1fr) minmax(4rem, 1fr) 1.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.75rem;
+}
+
+.score-row strong {
+  color: white;
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+.score-meter {
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.score-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+}
+
+.result-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 1rem;
+}
+
+.variation-panel {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.variation-panel p {
+  margin-bottom: 0.55rem;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.variation-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.variation-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.45rem;
+}
+
+.variation-item strong {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.82rem;
+}
+
+.variation-item span {
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.78rem;
+}
+
+.variation-error {
+  margin-top: 0.75rem;
+  color: rgb(252, 165, 165);
+  font-size: 0.78rem;
+}
+
+@media (min-width: 640px) {
+  .score-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id" data-theme="night">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Brand Namer - Generator Nama Brand Lokal</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="min-h-screen bg-base-100 flex items-start justify-center px-4 py-12">
+
+    <div class="w-full max-w-xl flex flex-col gap-6">
+
+      <!-- Header -->
+      <div class="text-center">
+        <h1 class="text-4xl font-bold text-primary">Local Brand Namer</h1>
+        <p class="text-base-content/60 mt-1">Buat ide nama yang cocok untuk pasar Indonesia</p>
+      </div>
+
+      <!-- Form -->
+      <div class="card bg-base-200 shadow-xl">
+        <div class="card-body gap-4">
+
+          <form id="naming-form" class="flex flex-col gap-4">
+
+            <!-- business/product input -->
+            <label class="form-control w-full">
+              <div class="label">
+                <span class="label-text font-semibold">Jenis Usaha / Produk</span>
+              </div>
+              <input
+                id="business-input"
+                type="text"
+                placeholder="contoh: kopi, skincare, laundry, sambal kemasan, barbershop, katering, dsb"
+                class="input input-bordered w-full focus:outline-none"
+                required
+              />
+            </label>
+
+            <!-- target market dropdown -->
+            <label class="form-control w-full">
+              <div class="label">
+                <span class="label-text font-semibold">Calon Pembeli</span>
+              </div>
+              <select id="market-select" class="select select-bordered w-full focus:outline-none" required>
+                <option value="" disabled selected>Pilih calon pembeli...</option>
+                <option>Anak muda</option>
+                <option>Keluarga</option>
+                <option>Profesional</option>
+                <option>Komunitas lokal</option>
+                <option>Wisatawan</option>
+                <option>Perusahaan / B2B</option>
+                <option>Umum</option>
+              </select>
+            </label>
+
+            <!-- brand positioning groups -->
+            <div class="form-control w-full flex flex-col gap-3">
+
+              <!-- Price segment -->
+              <div class="flex flex-col gap-1">
+                <span class="label-text text-base-content/60 text-sm">Segmen Harga</span>
+                <div class="join w-full">
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="price" aria-label="Premium" value="Premium" required />
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="price" aria-label="Menengah" value="Menengah" />
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="price" aria-label="Ekonomis" value="Ekonomis" />
+                </div>
+              </div>
+
+              <!-- business character -->
+              <div class="flex flex-col gap-1">
+                <span class="label-text text-base-content/60 text-sm">Karakter Usaha</span>
+                <div class="join w-full">
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="character" aria-label="Profesional" value="Profesional" required />
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="character" aria-label="Kreatif" value="Kreatif" />
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="character" aria-label="Elegan" value="Elegan" />
+                </div>
+              </div>
+
+              <!-- name nuance -->
+              <div class="flex flex-col gap-1">
+                <span class="label-text text-base-content/60 text-sm">Nuansa Nama</span>
+                <div class="join w-full">
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="nuance" aria-label="Modern" value="Modern" required />
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="nuance" aria-label="Tradisional" value="Tradisional" />
+                </div>
+              </div>
+
+              <!-- language style -->
+              <div class="flex flex-col gap-1">
+                <span class="label-text text-base-content/60 text-sm">Gaya Bahasa</span>
+                <div class="join w-full">
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="tone" aria-label="Formal" value="Formal" required />
+                  <input class="join-item btn btn-sm btn-ghost flex-1" type="radio" name="tone" aria-label="Santai" value="Santai" />
+                </div>
+              </div>
+
+            </div>
+
+            <!-- submit button -->
+            <button id="submit-btn" type="submit" class="btn btn-primary w-full mt-2">
+              <span id="spinner" class="loading loading-spinner loading-sm hidden"></span>
+              <span id="btn-text">Buat Ide Nama</span>
+            </button>
+
+          </form>
+
+        </div>
+      </div>
+
+      <!-- output -->
+      <div id="output-container" class="hidden">
+        <div class="card bg-base-200 shadow-xl">
+          <div class="card-body">
+            <div id="output-content"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <script type="module" src="./index.js"></script>
+  </body>
+</html>

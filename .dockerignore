@@ -1,0 +1,36 @@
+# Dependencies — diinstall ulang saat build
+node_modules/
+
+# Build output — dihasilkan saat build
+dist/
+
+# Environment — diinjek via env_file di docker-compose
+.env
+.env.*
+.env.example
+.dev.vars
+
+# Cloudflare — tidak dipakai di Docker
+functions/
+wrangler.toml
+.wrangler/
+
+# Git
+.git/
+.gitignore
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Dev notes
+notes/
