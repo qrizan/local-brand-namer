@@ -1,6 +1,6 @@
 # Local Brand Namer
 
-Aplikasi sederhana untuk membuat ide nama usaha lokal dengan bantuan AI. Fokus utama project ini adalah **prompting** dan integrasi antara **frontend vanilla JavaScript**, **backend Express**, dan **LLM dengan output JSON terstruktur**.
+Aplikasi sederhana untuk membuat ide nama usaha lokal dengan bantuan AI. Fokus utama project ini adalah **prompting** dan integrasi antara **frontend vanilla JavaScript**, **backend Node.js/Cloudflare Pages**, dan **LLM dengan output JSON terstruktur**.
 
 ![Demo Local Brand Namer](screenshots/demo.png)
 
@@ -13,7 +13,7 @@ User mengisi konteks usaha seperti jenis produk, calon pembeli, segmen harga, ka
 - Membuat variasi dari nama yang dipilih
 - Prompt disimpan sebagai ES module agar bisa dipakai di Node.js dan Cloudflare Workers
 - Respons JSON dari LLM divalidasi di backend
-- Retry sederhana saat request LLM gagal (Docker/Express)
+- Retry otomatis saat request LLM gagal (Docker/Express, 2x retry)
 - Rate limiting untuk endpoint API
 
 ## Limitations

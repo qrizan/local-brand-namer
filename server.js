@@ -38,7 +38,7 @@ const openai = createOpenAI(process.env);
 app.post("/api/names", async (req, res) => {
   const { prompt } = req.body;
   try {
-    const result = await handleNames(openai, process.env.AI_MODEL, prompt);
+    const result = await handleNames(openai, process.env.AI_MODEL, prompt, 2);
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error(error);
@@ -49,7 +49,7 @@ app.post("/api/names", async (req, res) => {
 app.post("/api/variations", async (req, res) => {
   const { baseName, prompt } = req.body;
   try {
-    const result = await handleVariations(openai, process.env.AI_MODEL, baseName, prompt);
+    const result = await handleVariations(openai, process.env.AI_MODEL, baseName, prompt, 2);
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error(error);
