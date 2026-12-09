@@ -134,9 +134,66 @@ gcloud artifacts repositories get-iam-policy app --location=us-central1
 gcloud billing budgets list --billing-account=<BILLING_ACCOUNT_ID>
 ```
 
+## Vertex AI spend cap (outside Terraform)
+
+A spend cap is a separate budget that blocks new Vertex AI requests once the project's gross Vertex cost for the month passes the amount. It is created with the Budget API, because the Terraform provider does not support it yet ([#28575](https://github.com/hashicorp/terraform-provider-google/issues/28575)). Enforcement is not instant and overages are billed, so set the amount below your real limit. Terraform does not track this budget and leaves it alone.
+
+1. Save the request body as `vertex-spend-cap.json` outside the repo, because it holds the project number. Get the number with `gcloud projects describe <PROJECT_ID> --format="value(projectNumber)"`. The currency must match the billing account. `C7E2-9256-1C43` is the Vertex AI service ID. The thresholds and `enableProjectLevelRecipients` are required values for a spend cap.
+
+```json
+{
+  "displayName": "vertex-spend-cap",
+  "budgetFilter": {
+    "projects": ["projects/<PROJECT_NUMBER>"],
+    "services": ["services/C7E2-9256-1C43"],
+    "creditTypesTreatment": "EXCLUDE_ALL_CREDITS",
+    "calendarPeriod": "MONTH"
+  },
+  "amount": { "specifiedAmount": { "currencyCode": "<CURRENCY>", "units": "<AMOUNT>" } },
+  "thresholdRules": [
+    { "thresholdPercent": 0.5 },
+    { "thresholdPercent": 0.8 },
+    { "thresholdPercent": 1.0 }
+  ],
+  "notificationsRule": { "enableProjectLevelRecipients": true },
+  "spendCap": { "inputState": "CONFIGURED" }
+}
+```
+
+2. Create it:
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "x-goog-user-project: <PROJECT_ID>" \
+  -H "Content-Type: application/json; charset=utf-8" \
+  -d @<PATH>/vertex-spend-cap.json \
+  "https://billingbudgets.googleapis.com/v1/billingAccounts/<BILLING_ACCOUNT_ID>/budgets"
+```
+
+3. Verify. The `vertex-spend-cap` budget must show `"spendCap": { "outputState": "CONFIGURED" }`:
+
+```bash
+curl -X GET \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "x-goog-user-project: <PROJECT_ID>" \
+  "https://billingbudgets.googleapis.com/v1/billingAccounts/<BILLING_ACCOUNT_ID>/budgets"
+```
+
+4. To remove it, take `<BUDGET_ID>` from the `name` field in the list above. A cap in state `ENFORCED` must be lifted first (PATCH `spendCap.inputState` to `AWAITING_NEXT_PERIOD`).
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "x-goog-user-project: <PROJECT_ID>" \
+  "https://billingbudgets.googleapis.com/v1/billingAccounts/<BILLING_ACCOUNT_ID>/budgets/<BUDGET_ID>"
+```
+
+Docs: [spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps), [Budget API spend cap](https://docs.cloud.google.com/billing/docs/how-to/budget-api-spend-cap).
+
 ## Things to know
 
-- **The budget only sends alerts.** It never stops usage. Free trial credits are excluded, so the alerts track gross cost.
+- **The budget in `budget.tf` only sends alerts.** It never stops usage; the spend cap does. Free trial credits are excluded, so the alerts track gross cost.
 - **The state bucket has `deletion_policy = "PREVENT"`.** Any plan that would delete it fails.
 - **A deleted Workload Identity pool ID cannot be reused for about 30 days.**
 - **Two Trivy findings on the state bucket are accepted risks:** no CMEK (GCP-0066) and no usage logs (GCP-0077). They are ignored inline in `state_bucket.tf`.
