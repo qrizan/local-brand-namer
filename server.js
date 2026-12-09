@@ -1,20 +1,15 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { createOpenAI, handleNames, handleVariations } from "./lib/handlers.js";
+import { loadConfig } from "./lib/config.js";
+import { createGenerateJson } from "./lib/llm.js";
+import { handleNames, handleVariations } from "./lib/handlers.js";
 
-function checkEnvironment() {
-  const requiredEnv = ["AI_URL", "AI_MODEL", "AI_KEY"];
-  const missingEnv = requiredEnv.filter(key => !process.env[key]);
+const config = loadConfig(process.env);
 
-  if (missingEnv.length) {
-    throw new Error(`Missing environment variables: ${missingEnv.join(", ")}`);
-  }
-
-  console.log("AI provider URL:", process.env.AI_URL);
-  console.log("AI model:", process.env.AI_MODEL);
+console.log("LLM provider:", config.provider);
+if (config.provider === "vertex") {
+  console.log("LLM model:", config.model, "location:", config.location, "thinking level:", config.thinkingLevel);
 }
-
-checkEnvironment();
 
 const app = express();
 app.use(express.json());
@@ -33,12 +28,12 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-const openai = createOpenAI(process.env);
+const generateJson = createGenerateJson(config);
 
 app.post("/api/names", async (req, res) => {
   const { prompt } = req.body;
   try {
-    const result = await handleNames(openai, process.env.AI_MODEL, prompt, 2);
+    const result = await handleNames(generateJson, prompt, 2);
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error(error);
@@ -49,7 +44,7 @@ app.post("/api/names", async (req, res) => {
 app.post("/api/variations", async (req, res) => {
   const { baseName, prompt } = req.body;
   try {
-    const result = await handleVariations(openai, process.env.AI_MODEL, baseName, prompt, 2);
+    const result = await handleVariations(generateJson, baseName, prompt, 2);
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error(error);
@@ -57,7 +52,6 @@ app.post("/api/variations", async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+app.listen(config.port, () => {
+  console.log(`Server running at http://localhost:${config.port}`);
 });

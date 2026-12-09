@@ -27,7 +27,7 @@ export function validateVariationInput(baseName, prompt) {
   return null;
 }
 
-const SCORE_KEYS = [
+export const SCORE_KEYS = [
   "memorable",
   "pronounceable",
   "business_relevance",
@@ -40,14 +40,10 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-export async function createCompletionWithRetry(openai, model, messages, retries = 2) {
+export async function generateJsonWithRetry(generateJson, system, user, schema, retries = 2) {
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
-      return await openai.chat.completions.create({
-        model,
-        messages,
-        response_format: { type: "json_object" },
-      });
+      return await generateJson(system, user, schema);
     } catch (error) {
       const isLastAttempt = attempt === retries;
 
