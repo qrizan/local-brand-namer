@@ -12,15 +12,14 @@
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
-    "@tailwindcss/typography": "^0.5.19",
-    "@tailwindcss/vite": "^4.2.4",
-    "daisyui": "^5.5.19",
     "express": "^4.18.2",
-    "express-rate-limit": "^8.4.1",
-    "tailwindcss": "^4.2.4"
+    "express-rate-limit": "^8.4.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.2.4",
     "concurrently": "^8.2.2",
+    "daisyui": "^5.5.19",
+    "tailwindcss": "^4.2.4",
     "vite": "^7.3.0"
   }
 }
