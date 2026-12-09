@@ -9,6 +9,11 @@ variable "region" {
   default     = "us-central1"
 }
 
+variable "billing_account" {
+  description = "Billing account ID for the budget. Set with TF_VAR_billing_account; never commit the real value."
+  type        = string
+}
+
 variable "github_repository_id" {
   description = "Numeric ID of the GitHub repository allowed to use WIF. Set with TF_VAR_github_repository_id."
   type        = string
