@@ -1,10 +1,30 @@
+# Two modes, selected with a profile:
+#   docker compose --profile mock up --build     no credentials, no cost
+#   docker compose --profile vertex up --build   real Vertex AI calls via ADC
+
+x-app: &app
+  build: .
+  ports:
+    - "3001:3001"
+  restart: unless-stopped
+
 services:
-  app:
-    build: .
+  mock:
+    <<: *app
+    profiles: [mock]
+    environment:
+      LLM_PROVIDER: mock
+
+  vertex:
+    <<: *app
+    profiles: [vertex]
+    # GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION, LLM_MODEL, and optionally
+    # LLM_THINKING_LEVEL come from .env (see .env.example).
     env_file:
       - .env
     environment:
-      PORT: 3001
-    ports:
-      - "3001:3001"
-    restart: unless-stopped
+      LLM_PROVIDER: vertex
+      GOOGLE_APPLICATION_CREDENTIALS: /var/run/gcloud/adc.json
+    volumes:
+      # Application Default Credentials from `gcloud auth application-default login`, read-only.
+      - ${HOME}/.config/gcloud/application_default_credentials.json:/var/run/gcloud/adc.json:ro
