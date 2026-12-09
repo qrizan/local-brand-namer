@@ -8,3 +8,13 @@ variable "region" {
   type        = string
   default     = "us-central1"
 }
+
+variable "github_repository_id" {
+  description = "Numeric ID of the GitHub repository allowed to use WIF. Set with TF_VAR_github_repository_id."
+  type        = string
+}
+
+variable "github_repository_owner_id" {
+  description = "Numeric ID of the GitHub repository owner. Set with TF_VAR_github_repository_owner_id."
+  type        = string
+}
