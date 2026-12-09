@@ -1,13 +1,26 @@
-FROM node:22-alpine
+# Pinned by digest so every build starts from the same base image.
+# node:26-alpine, Node 26.14.0 on Alpine 3.25 (multi-arch index digest).
+ARG NODE_IMAGE=node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 
+# Build stage: all dependencies, produces dist/.
+FROM ${NODE_IMAGE} AS build
 WORKDIR /app
-
-COPY package*.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
-
-COPY . .
+COPY index.html index.js style.css vite.config.js ./
 RUN npm run build
 
-EXPOSE 3001
+# Runtime stage: production dependencies, server code, and dist/ only.
+FROM ${NODE_IMAGE} AS runtime
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY server.js utils.js ./
+COPY lib ./lib
+COPY prompts ./prompts
+COPY --from=build /app/dist ./dist
 
+# Files stay owned by root; the app runs as the image's non-root user.
+USER node
+EXPOSE 3001
 CMD ["node", "server.js"]

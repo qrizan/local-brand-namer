@@ -1,13 +1,20 @@
-# Dependencies — diinstall ulang saat build
-node_modules/
+# Keep the build context small and free of secrets.
+# The Dockerfile copies only the files it needs.
 
-# Build output — dihasilkan saat build
+# Dependencies and build output are produced inside the image
+node_modules/
 dist/
 
-# Environment — diinjek via env_file di docker-compose
+# Environment and credentials
 .env
 .env.*
-.env.example
+
+# Infrastructure, tests, and working documents
+infra/
+test/
+internal/
+CLAUDE.md
+.claude/
 
 # Git
 .git/
@@ -25,6 +32,3 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-
-# Dev notes
-notes/
