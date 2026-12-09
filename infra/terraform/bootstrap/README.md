@@ -89,6 +89,8 @@ Then run `plan`. It should report `No changes`.
 
 The state bucket does not exist yet. Create it with local state first, then move the state into it.
 
+Not yet run exactly as written: the original bootstrap added `backend.tf` only after the first apply, so steps 1 and 4 (renaming `backend.tf`) are untested. Steps 2, 3, 5, 6 and 7 were run.
+
 1. Disable the GCS backend for the first run:
 
 ```bash
@@ -180,7 +182,7 @@ curl -X GET \
   "https://billingbudgets.googleapis.com/v1/billingAccounts/<BILLING_ACCOUNT_ID>/budgets"
 ```
 
-4. To remove it, take `<BUDGET_ID>` from the `name` field in the list above. A cap in state `ENFORCED` must be lifted first (PATCH `spendCap.inputState` to `AWAITING_NEXT_PERIOD`).
+4. To remove it, take `<BUDGET_ID>` from the `name` field in the list above. A cap in state `ENFORCED` must be lifted first (PATCH `spendCap.inputState` to `AWAITING_NEXT_PERIOD`). Steps 2 and 3 were run; this one is taken from the docs and not yet run.
 
 ```bash
 curl -X DELETE \
