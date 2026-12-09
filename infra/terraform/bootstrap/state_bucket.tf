@@ -1,6 +1,9 @@
 # Google-managed encryption is accepted: CMEK keys cannot be deleted and
 # a lost key makes the state unreadable. State holds no secrets.
+# No usage logs: they need a separate log bucket. Config changes are already
+# recorded in Admin Activity audit logs, which Google recommends over usage logs.
 #trivy:ignore:GCP-0066
+#trivy:ignore:GCP-0077
 resource "google_storage_bucket" "tfstate" {
   name     = "${var.project_id}-tfstate"
   location = var.region
