@@ -1,0 +1,22 @@
+locals {
+  services = toset([
+    "serviceusage.googleapis.com",         # enable and inspect APIs
+    "cloudresourcemanager.googleapis.com", # project-level IAM
+    "storage.googleapis.com",              # Terraform state bucket
+    "artifactregistry.googleapis.com",     # container images
+    "iam.googleapis.com",                  # Workload Identity pool and provider
+    "sts.googleapis.com",                  # exchanges GitHub OIDC token for a Google token
+    "iamcredentials.googleapis.com",       # short-lived credentials (WIF prerequisite)
+    "billingbudgets.googleapis.com",       # budget alert and spend cap
+    "aiplatform.googleapis.com",           # Vertex AI (Gemini)
+  ])
+}
+
+resource "google_project_service" "enabled" {
+  for_each = local.services
+
+  service = each.value
+
+  # bootstrap is permanent; never disable an API as a side effect of destroy.
+  disable_on_destroy = false
+}

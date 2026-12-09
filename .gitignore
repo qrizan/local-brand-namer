@@ -26,6 +26,14 @@ Thumbs.db
 # Wrangler local state
 .wrangler/
 
+# Terraform — state and variable files may hold real IDs
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+crash.log
+
 
 # Internal working documents — never commit
 internal/
