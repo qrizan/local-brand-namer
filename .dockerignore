@@ -8,12 +8,6 @@ dist/
 .env
 .env.*
 .env.example
-.dev.vars
-
-# Cloudflare — tidak dipakai di Docker
-functions/
-wrangler.toml
-.wrangler/
 
 # Git
 .git/

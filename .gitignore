@@ -8,7 +8,6 @@ dist/
 .env
 .env.*
 !.env.example
-.dev.vars
 
 # Logs
 npm-debug.log*
@@ -22,9 +21,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-
-# Wrangler local state
-.wrangler/
 
 # Terraform — state and variable files may hold real IDs
 .terraform/

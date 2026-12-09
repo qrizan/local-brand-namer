@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import { createOpenAI, handleNames, handleVariations } from "./lib/handlers.js";
 
 function checkEnvironment() {
-  const requiredEnv = ["AI_URL", "AI_MODEL", "AI_KEY", "CF_AIG_TOKEN"];
+  const requiredEnv = ["AI_URL", "AI_MODEL", "AI_KEY"];
   const missingEnv = requiredEnv.filter(key => !process.env[key]);
 
   if (missingEnv.length) {
