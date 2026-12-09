@@ -1,0 +1,142 @@
+# bootstrap
+
+Permanent GCP foundation for this project. It is created once and never destroyed.
+
+| File | Creates |
+|---|---|
+| `apis.tf` | Required APIs |
+| `state_bucket.tf` | GCS bucket for Terraform state (versioned, delete-protected) |
+| `artifact_registry.tf` | Docker repository `app`; keeps the 5 newest image versions |
+| `wif_github.tf` | Workload Identity pool `github` and provider `github-actions` (one repository, `main` only) |
+| `iam_ci.tf` | `roles/artifactregistry.writer` on `app` for that repository |
+| `budget.tf` | Monthly budget alert at 50/90/100% (alerts only, no cap) |
+
+Values in angle brackets are placeholders. Never commit real IDs.
+
+## Prerequisites
+
+- A GCP project with a billing account linked. Both are managed with `gcloud`, not Terraform.
+- Your account has Owner on the project and permission to create budgets on the billing account (for example Billing Account Administrator).
+- The `gcloud` CLI and the GitHub CLI `gh`.
+- Terraform and Trivy at the versions pinned in `mise.toml` at the repo root. Activate mise in your shell, then:
+
+```bash
+mise install
+```
+
+- Application Default Credentials. Terraform uses these, not your `gcloud auth login` session:
+
+```bash
+gcloud auth application-default login
+```
+
+```bash
+gcloud auth application-default set-quota-project <PROJECT_ID>
+```
+
+- The budget amount and currency in `budget.tf` must match your billing account currency. Check it with:
+
+```bash
+gcloud billing accounts describe <BILLING_ACCOUNT_ID>
+```
+
+## Variables
+
+Export these in every new terminal:
+
+```bash
+export TF_VAR_project_id=<PROJECT_ID>
+export TF_VAR_billing_account=<BILLING_ACCOUNT_ID>
+export TF_VAR_github_repository_id=<REPO_ID>
+export TF_VAR_github_repository_owner_id=<OWNER_ID>
+```
+
+Get the two numeric GitHub IDs with:
+
+```bash
+gh api repos/<OWNER>/<REPO> --jq '.id, .owner.id'
+```
+
+## Checks before every apply
+
+Run the checks from the top whenever the code changes. Remove any old `bootstrap.tfplan` first, because Trivy also scans it.
+
+```bash
+terraform -chdir=infra/terraform/bootstrap fmt -check
+terraform -chdir=infra/terraform/bootstrap validate
+trivy config infra/terraform/bootstrap
+terraform -chdir=infra/terraform/bootstrap plan -out=bootstrap.tfplan
+```
+
+Read the plan, then apply exactly that plan and delete the file:
+
+```bash
+terraform -chdir=infra/terraform/bootstrap apply bootstrap.tfplan
+rm infra/terraform/bootstrap/bootstrap.tfplan
+```
+
+## Existing project, new machine
+
+The state bucket already exists. Connect to it:
+
+```bash
+terraform -chdir=infra/terraform/bootstrap init -backend-config="bucket=<PROJECT_ID>-tfstate"
+```
+
+Then run `plan`. It should report `No changes`.
+
+## New project, from scratch
+
+The state bucket does not exist yet. Create it with local state first, then move the state into it.
+
+1. Disable the GCS backend for the first run:
+
+```bash
+mv infra/terraform/bootstrap/backend.tf infra/terraform/bootstrap/backend.tf.off
+```
+
+2. Initialize with local state:
+
+```bash
+terraform -chdir=infra/terraform/bootstrap init
+```
+
+3. Run the checks and apply, as described in "Checks before every apply". This creates `terraform.tfstate` in the folder.
+
+4. Restore the backend:
+
+```bash
+mv infra/terraform/bootstrap/backend.tf.off infra/terraform/bootstrap/backend.tf
+```
+
+5. Migrate the state. Answer `yes` when asked to copy the existing state:
+
+```bash
+terraform -chdir=infra/terraform/bootstrap init -migrate-state -backend-config="bucket=<PROJECT_ID>-tfstate"
+```
+
+6. Confirm the state is in GCS and nothing changed:
+
+```bash
+gcloud storage ls gs://<PROJECT_ID>-tfstate/bootstrap/
+terraform -chdir=infra/terraform/bootstrap plan
+```
+
+7. Delete the local `terraform.tfstate` and `terraform.tfstate.backup` files. They are stale now and must never be committed.
+
+## Verify
+
+```bash
+gcloud services list --enabled
+gcloud artifacts repositories describe app --location=us-central1
+gcloud iam workload-identity-pools providers describe github-actions --location=global --workload-identity-pool=github
+gcloud artifacts repositories get-iam-policy app --location=us-central1
+gcloud billing budgets list --billing-account=<BILLING_ACCOUNT_ID>
+```
+
+## Things to know
+
+- **The budget only sends alerts.** It never stops usage. Free trial credits are excluded, so the alerts track gross cost.
+- **The state bucket has `deletion_policy = "PREVENT"`.** Any plan that would delete it fails.
+- **A deleted Workload Identity pool ID cannot be reused for about 30 days.**
+- **Two Trivy findings on the state bucket are accepted risks:** no CMEK (GCP-0066) and no usage logs (GCP-0077). They are ignored inline in `state_bucket.tf`.
