@@ -25,3 +25,8 @@ Thumbs.db
 
 # Wrangler local state
 .wrangler/
+
+
+# Internal working documents — never commit
+internal/
+CLAUDE.md
