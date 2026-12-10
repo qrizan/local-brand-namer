@@ -6,4 +6,4 @@ resources:
   - ../../base
 images:
   - name: local-brand-namer
-    newTag: fcca9e0
+    newTag: 8823a0b
