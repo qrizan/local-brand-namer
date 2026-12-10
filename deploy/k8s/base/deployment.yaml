@@ -36,6 +36,26 @@ spec:
         runAsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      # Spread the Pods across nodes so that losing one node does not take
+      # down most of them. The scheduler's default spreading is only a
+      # preference and allows all Pods on one node.
+      topologySpreadConstraints:
+        # Pod counts per node may differ by at most 1.
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          # Leave a Pod Pending rather than break the spread.
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: local-brand-namer
+          # Count only Pods of the same revision, so old Pods during a rollout
+          # do not affect where new Pods go.
+          matchLabelKeys:
+            - pod-template-hash
+          # Skip nodes whose taints the Pod does not tolerate (cordoned nodes,
+          # the control plane). Otherwise they count as nodes with 0 Pods
+          # and can leave new Pods Pending.
+          nodeTaintsPolicy: Honor
       containers:
         - name: app
           # Tag (and registry for remote clusters) is set by each overlay.
