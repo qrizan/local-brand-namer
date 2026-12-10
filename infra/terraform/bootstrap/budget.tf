@@ -1,7 +1,7 @@
 # Budget filters need the project number, not the project ID.
 data "google_project" "this" {}
 
-# Alerts only: a budget never stops usage (the spend cap does, D-14).
+# Alerts only: a budget never stops usage (the spend cap does; see README.md).
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account
   display_name    = "monthly-project-budget"
