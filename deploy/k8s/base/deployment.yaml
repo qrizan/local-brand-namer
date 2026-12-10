@@ -5,7 +5,9 @@ metadata:
   labels:
     app.kubernetes.io/name: local-brand-namer
 spec:
-  replicas: 1
+  # Change the replica count here, not with `kubectl scale`: the next apply
+  # sets it back to this value.
+  replicas: 3
   # Which Pods this Deployment owns. Must match the template labels below.
   selector:
     matchLabels:
@@ -36,6 +38,23 @@ spec:
           envFrom:
             - configMapRef:
                 name: local-brand-namer
+          # Sized from measured usage of one container: about 84 MiB memory
+          # when idle, about 99 MiB after a request, CPU near 0% (the server
+          # mostly waits on the network).
+          resources:
+            requests:
+              # 50m is the smallest CPU request GKE Autopilot accepts on
+              # clusters that support bursting.
+              cpu: 50m
+              # Measured peak (~99 MiB) plus about 30% headroom.
+              memory: 128Mi
+            limits:
+              # Room for startup; the server rarely needs CPU.
+              cpu: 250m
+              # Above the request because load from several requests at once
+              # has not been measured; going over this limit kills the
+              # container (OOMKilled).
+              memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
             # The server only reads files; nothing can be written to the image.
