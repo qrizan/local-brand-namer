@@ -4,3 +4,10 @@
 # checks container health with probes in the Pod spec. Revisit once the app has
 # a /healthz endpoint.
 DS-0026
+
+# No CPU/memory requests or limits on the Deployment yet. They will be sized
+# from measured usage when scaling is tested; remove these entries then.
+KSV-0011
+KSV-0015
+KSV-0016
+KSV-0018

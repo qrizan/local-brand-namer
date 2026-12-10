@@ -80,8 +80,19 @@ jobs:
       - name: Scan image
         run: trivy image --exit-code 1 "$IMAGE_NAME:$GITHUB_SHA"
 
+      # Kubernetes manifests are scanned after Kustomize renders them (below):
+      # the raw base has no image tag or namespace, the overlays add them.
       - name: Scan config
-        run: trivy config --exit-code 1 .
+        run: trivy config --exit-code 1 --skip-dirs deploy/k8s .
+
+      # kubectl comes preinstalled on the runner and includes Kustomize.
+      - name: Render Kubernetes manifests
+        run: |
+          mkdir -p "$RUNNER_TEMP/k8s"
+          kubectl kustomize deploy/k8s/overlays/local > "$RUNNER_TEMP/k8s/local.yaml"
+
+      - name: Scan Kubernetes manifests
+        run: trivy config --exit-code 1 "$RUNNER_TEMP/k8s"
 
       - name: Start container (mock)
         run: docker run -d --name smoke -p 3001:3001 -e LLM_PROVIDER=mock "$IMAGE_NAME:$GITHUB_SHA"

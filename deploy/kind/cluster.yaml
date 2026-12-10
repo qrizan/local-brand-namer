@@ -1,0 +1,18 @@
+# Local Kubernetes cluster for testing the manifests before GKE.
+# Every node is a Docker container on this machine.
+#
+# Create: kind create cluster --config deploy/kind/cluster.yaml
+# Delete: kind delete cluster --name local-brand-namer
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: local-brand-namer
+nodes:
+  # API server, etcd, scheduler and controllers. In a multi-node cluster it
+  # keeps its NoSchedule taint, so application Pods run on the workers.
+  - role: control-plane
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+  # Two workers, so Pods have another node to move to when one is drained.
+  - role: worker
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+  - role: worker
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed

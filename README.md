@@ -13,7 +13,8 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 | App on Vertex AI (Gemini) | Done. Runs locally with Node.js or Docker Compose. |
 | GCP foundation (Terraform `bootstrap`) | Done. See [infra/terraform/bootstrap/README.md](infra/terraform/bootstrap/README.md). |
 | CI (GitHub Actions, push to Artifact Registry) | Done. See [CI](#ci). |
-| Kubernetes (kind), GKE | Not started. |
+| Kubernetes on kind | In progress. Base manifests run on a local kind cluster in mock mode. |
+| GKE | Not started. |
 
 ## Features
 
@@ -40,6 +41,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 - [Google Gen AI SDK](https://github.com/googleapis/js-genai) (`@google/genai`) with Vertex AI, model `gemini-3.8-flash`
 - `node:test` for unit tests
 - Docker, Docker Compose
+- Kubernetes, Kustomize, [kind](https://kind.sigs.k8s.io)
 - Terraform (Google provider)
 - GitHub Actions, [Trivy](https://trivy.dev)
 
@@ -59,8 +61,12 @@ local-brand-namer/
 ├── test/                             # unit tests (node:test)
 ├── Dockerfile                        # multi-stage build, non-root runtime
 ├── docker-compose.yml                # mock and vertex profiles
+├── mise.toml                         # pinned CLI versions (kind, kubectl, terraform, trivy)
 ├── .trivyignore                      # accepted scanner findings, each with a reason
 ├── .github/workflows/ci.yml          # CI: test, scan, smoke test, push image
+├── deploy/kind/cluster.yaml          # local kind cluster: 1 control plane, 2 workers
+├── deploy/k8s/base/                  # Kustomize base: Namespace, ConfigMap, Deployment, Service
+├── deploy/k8s/overlays/local/        # kind: locally built image, mock provider
 └── infra/terraform/bootstrap/        # APIs, state bucket, Artifact Registry, CI identity, budget
 ```
 
@@ -173,7 +179,7 @@ Jobs:
 - `terraform`: `terraform fmt -check -recursive`, then `init -backend=false` and `validate` for `bootstrap`. No cloud credentials.
 - `image`, after both pass:
   1. `docker build --provenance=false`, so each push stores one image version (the registry keeps the 5 most recent).
-  2. `trivy image` and `trivy config`. Any finding fails the build; accepted findings are listed with a reason in `.trivyignore`.
+  2. `trivy image` and `trivy config`. Kubernetes manifests are scanned as rendered by Kustomize (`kubectl kustomize`), since the base alone has no image tag or namespace. Any finding fails the build; accepted findings are listed with a reason in `.trivyignore`.
   3. Smoke test: start the container in mock mode and check that `POST /api/names` returns 5 names.
   4. On `main` only: push `us-central1-docker.pkg.dev/<PROJECT_ID>/app/local-brand-namer:<commit SHA>`.
 
