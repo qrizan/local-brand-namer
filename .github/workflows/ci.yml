@@ -73,7 +73,7 @@ jobs:
         with:
           version: v0.77.0
 
-      # Any finding fails the build: fix it or accept it in DESIGN.md.
+      # Any finding fails the build: fix it, or accept it in .trivyignore with a reason.
       - name: Scan image
         run: trivy image --exit-code 1 "$IMAGE_NAME:$GITHUB_SHA"
 
@@ -83,11 +83,12 @@ jobs:
       - name: Start container (mock)
         run: docker run -d --name smoke -p 3001:3001 -e LLM_PROVIDER=mock "$IMAGE_NAME:$GITHUB_SHA"
 
-      # Retries cover the few seconds before the server listens.
+      # The published port accepts connections before the app listens (Docker
+      # proxy replies empty, curl error 52), so retry on any error.
       - name: Smoke test
         run: >-
           curl --fail --silent --show-error
-          --retry 10 --retry-connrefused --retry-delay 1
+          --retry 10 --retry-all-errors --retry-delay 1
           -X POST -H "Content-Type: application/json"
           -d '{"prompt":"kedai kopi"}'
           -o names.json
