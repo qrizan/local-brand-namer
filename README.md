@@ -112,7 +112,7 @@ Vertex mode needs:
 
 ## Run locally
 
-Requires Node.js 22 or later (the container uses Node.js 26).
+Requires Node.js 22.12 or later (the container uses Node.js 26).
 
 ```bash
 npm install
