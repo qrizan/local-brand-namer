@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: local-brand-namer
+spec:
+  # Voluntary disruptions that use the Eviction API (such as `kubectl drain`)
+  # may take down at most one Pod at a time; the next eviction waits until a
+  # replacement is ready. maxUnavailable follows changes to the replica count.
+  maxUnavailable: 1
+  # Same selector as the Deployment.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: local-brand-namer

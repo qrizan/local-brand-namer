@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - deployment.yaml
   - service.yaml
+  - pdb.yaml
 
 # Read by the app as environment variables at startup; mock needs no network
 # or credentials, so it is the safe default.
