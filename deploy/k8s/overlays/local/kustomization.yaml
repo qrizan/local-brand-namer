@@ -1,0 +1,9 @@
+# kind cluster, mock provider. The image is built locally and copied into
+# the nodes with `kind load docker-image`, so no registry is involved.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: local-brand-namer
+    newTag: fcca9e0

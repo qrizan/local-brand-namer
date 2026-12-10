@@ -1,0 +1,18 @@
+# Stable name and IP in front of the Pods, which come and go with new IPs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: local-brand-namer
+  labels:
+    app.kubernetes.io/name: local-brand-namer
+spec:
+  # ClusterIP (the default): reachable only from inside the cluster.
+  type: ClusterIP
+  # Traffic goes to every Ready Pod with this label.
+  selector:
+    app.kubernetes.io/name: local-brand-namer
+  ports:
+    - name: http
+      port: 80
+      # The container port named "http" in the Deployment (3001).
+      targetPort: http

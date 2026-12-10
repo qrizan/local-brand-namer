@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: local-brand-namer
+  labels:
+    app.kubernetes.io/name: local-brand-namer
+spec:
+  replicas: 1
+  # Which Pods this Deployment owns. Must match the template labels below.
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: local-brand-namer
+  # Blueprint for every Pod the Deployment creates.
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: local-brand-namer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        # Numeric IDs: with only a user name the kubelet cannot prove the
+        # container is not root. Above 10000 so they do not match a user on
+        # the node (the image's "node" user is 1000). The app files are owned
+        # by root and readable by everyone, so any UID can run the server.
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          # Tag (and registry for remote clusters) is set by each overlay.
+          image: local-brand-namer
+          ports:
+            - name: http
+              containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: local-brand-namer
+          securityContext:
+            allowPrivilegeEscalation: false
+            # The server only reads files; nothing can be written to the image.
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
