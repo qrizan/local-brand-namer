@@ -12,7 +12,8 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 |---|---|
 | App on Vertex AI (Gemini) | Done. Runs locally with Node.js or Docker Compose. |
 | GCP foundation (Terraform `bootstrap`) | Done. See [infra/terraform/bootstrap/README.md](infra/terraform/bootstrap/README.md). |
-| CI, Kubernetes (kind), GKE | In progress. |
+| CI (GitHub Actions, push to Artifact Registry) | Done. See [CI](#ci). |
+| Kubernetes (kind), GKE | Not started. |
 
 ## Features
 
@@ -40,6 +41,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 - `node:test` for unit tests
 - Docker, Docker Compose
 - Terraform (Google provider)
+- GitHub Actions, [Trivy](https://trivy.dev)
 
 ## Project structure
 
@@ -57,6 +59,8 @@ local-brand-namer/
 ├── test/                             # unit tests (node:test)
 ├── Dockerfile                        # multi-stage build, non-root runtime
 ├── docker-compose.yml                # mock and vertex profiles
+├── .trivyignore                      # accepted scanner findings, each with a reason
+├── .github/workflows/ci.yml          # CI: test, scan, smoke test, push image
 └── infra/terraform/bootstrap/        # APIs, state bucket, Artifact Registry, CI identity, budget
 ```
 
@@ -104,7 +108,7 @@ Vertex mode needs:
 
 - A Google Cloud project with the Vertex AI API (`aiplatform.googleapis.com`) enabled. The `bootstrap` Terraform stack enables it.
 - Application Default Credentials for an account that may call Vertex AI in that project (for example `roles/aiplatform.user`): `gcloud auth application-default login`.
-- Billing on the project. Every vertex request is a paid model call.
+- Billing on the project. Every vertex request is a paid model call. A Free Trial billing account can be refused with `403 PERMISSION_DENIED` ("Access requires an eligible paid billing account"); mock mode is not affected.
 
 ## Run locally
 
@@ -152,6 +156,49 @@ Open `http://localhost:3001`. Stop with `Ctrl+C`, then remove the containers:
 
 ```bash
 docker compose --profile mock --profile vertex down
+```
+
+## CI
+
+One GitHub Actions workflow, [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+| Event | What runs |
+|---|---|
+| Pull request | Unit tests, Terraform checks, image build, scans, smoke test |
+| Push to `main` | The same, then the image is pushed to Artifact Registry |
+
+Jobs:
+
+- `test`: `npm ci` and `npm test` on Node.js 26.
+- `terraform`: `terraform fmt -check -recursive`, then `init -backend=false` and `validate` for `bootstrap`. No cloud credentials.
+- `image`, after both pass:
+  1. `docker build --provenance=false`, so each push stores one image version (the registry keeps the 5 most recent).
+  2. `trivy image` and `trivy config`. Any finding fails the build; accepted findings are listed with a reason in `.trivyignore`.
+  3. Smoke test: start the container in mock mode and check that `POST /api/names` returns 5 names.
+  4. On `main` only: push `us-central1-docker.pkg.dev/<PROJECT_ID>/app/local-brand-namer:<commit SHA>`.
+
+Security:
+
+- No service account key. On `main`, the job requests a GitHub OIDC token and exchanges it through Workload Identity Federation. The `bootstrap` stack creates the pool, the provider (it accepts only this repository on `refs/heads/main`), and the `roles/artifactregistry.writer` grant on the `app` repository.
+- `GITHUB_TOKEN` is read-only. Only the `image` job may request an OIDC token.
+- Every action is pinned to a full commit SHA; the repository setting "Require actions to be pinned to a full-length commit SHA" enforces it.
+
+Repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `GCP_PROJECT_ID` | Project ID |
+| `GCP_WIF_PROVIDER` | `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github-actions` |
+
+```bash
+gh secret set GCP_PROJECT_ID --body "<PROJECT_ID>"
+gh secret set GCP_WIF_PROVIDER --body "<PROVIDER_NAME>"
+```
+
+The provider name can be read with:
+
+```bash
+gcloud iam workload-identity-pools providers describe github-actions --project=<PROJECT_ID> --location=global --workload-identity-pool=github --format="value(name)"
 ```
 
 ## Prompt engineering references
