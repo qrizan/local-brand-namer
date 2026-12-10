@@ -14,7 +14,11 @@ RUN npm run build
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# npm is not needed to run the server; removing it drops the scanner
+# findings in npm's own bundled dependencies.
+RUN npm ci --omit=dev \
+ && npm cache clean --force \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY server.js utils.js ./
 COPY lib ./lib
 COPY prompts ./prompts
