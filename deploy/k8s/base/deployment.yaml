@@ -8,6 +8,14 @@ spec:
   # Change the replica count here, not with `kubectl scale`: the next apply
   # sets it back to this value.
   replicas: 3
+  # A rollout that makes no progress (no ReplicaSet scaled up or down, no new
+  # Pod ready) for this long
+  # is reported as failed: Progressing=False, reason ProgressDeadlineExceeded,
+  # and `kubectl rollout status` exits with an error. Nothing is rolled back.
+  # The default is 600 s; one rollout step takes a few seconds here, so 120 s
+  # reports a broken image or config sooner and still leaves room for a slow
+  # image pull or a new node.
+  progressDeadlineSeconds: 120
   # Which Pods this Deployment owns. Must match the template labels below.
   selector:
     matchLabels:
