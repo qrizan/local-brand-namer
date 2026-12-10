@@ -55,6 +55,15 @@ spec:
               # has not been measured; going over this limit kills the
               # container (OOMKilled).
               memory: 256Mi
+          # The Pod gets traffic only after /healthz answers, not as soon as the
+          # container starts (the server needs about 2-3 s to listen).
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            # Default is 10 s: a Pod that is not ready at the first check would
+            # wait up to 10 s more. 2 s matches the measured startup time.
+            periodSeconds: 2
           securityContext:
             allowPrivilegeEscalation: false
             # The server only reads files; nothing can be written to the image.
