@@ -1,6 +1,6 @@
 # Accepted risks. Every entry needs a reason; keep them few and specific.
 
 # No HEALTHCHECK in Dockerfile. The image runs on Kubernetes, where the kubelet
-# checks container health with probes in the Pod spec. Revisit once the app has
-# a /healthz endpoint.
+# checks container health with probes in the Pod spec: the Deployment's
+# readiness probe calls /healthz. HEALTHCHECK is used by Docker only.
 DS-0026
