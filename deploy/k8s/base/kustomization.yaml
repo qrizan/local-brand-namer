@@ -4,6 +4,14 @@ kind: Kustomization
 namespace: local-brand-namer
 resources:
   - namespace.yaml
-  - configmap.yaml
   - deployment.yaml
   - service.yaml
+
+# Read by the app as environment variables at startup; mock needs no network
+# or credentials, so it is the safe default.
+# Kustomize adds a hash of the contents to the name and updates the reference
+# in the Deployment, so a changed value creates new Pods (a rollout).
+configMapGenerator:
+  - name: local-brand-namer
+    literals:
+      - LLM_PROVIDER=mock

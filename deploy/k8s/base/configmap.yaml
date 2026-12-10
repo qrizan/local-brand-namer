@@ -1,8 +1,0 @@
-# Read by the app as environment variables at startup.
-# mock needs no network or credentials, so it is the safe default.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: local-brand-namer
-data:
-  LLM_PROVIDER: mock
