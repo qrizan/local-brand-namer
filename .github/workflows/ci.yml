@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege by default; the image job adds id-token for WIF.
+permissions:
+  contents: read
+
+env:
+  REGION: us-central1
+  IMAGE_NAME: local-brand-namer
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+
+      - name: Format check
+        run: terraform fmt -check -recursive infra/terraform
+
+      # No backend: validate needs providers only, not state or credentials.
+      - name: Init bootstrap
+        run: terraform -chdir=infra/terraform/bootstrap init -backend=false
+
+      - name: Validate bootstrap
+        run: terraform -chdir=infra/terraform/bootstrap validate
+
+  image:
+    needs: [test, terraform]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # OIDC token for WIF; the provider only accepts refs/heads/main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: docker build -t "$IMAGE_NAME:$GITHUB_SHA" .
+
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+
+      # Any finding fails the build: fix it or accept it in DESIGN.md.
+      - name: Scan image
+        run: trivy image --exit-code 1 "$IMAGE_NAME:$GITHUB_SHA"
+
+      - name: Scan config
+        run: trivy config --exit-code 1 .
+
+      - name: Start container (mock)
+        run: docker run -d --name smoke -p 3001:3001 -e LLM_PROVIDER=mock "$IMAGE_NAME:$GITHUB_SHA"
+
+      # Retries cover the few seconds before the server listens.
+      - name: Smoke test
+        run: >-
+          curl --fail --silent --show-error
+          --retry 10 --retry-connrefused --retry-delay 1
+          -X POST -H "Content-Type: application/json"
+          -d '{"prompt":"kedai kopi"}'
+          -o names.json
+          http://localhost:3001/api/names
+
+      - name: Check response has 5 names
+        run: jq -e '.content | fromjson | .names | length == 5' names.json
+
+      - name: Container logs
+        if: always()
+        run: docker logs smoke
+
+      - name: Authenticate to Google Cloud
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+      - name: Configure Docker for Artifact Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+
+      - name: Push image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TARGET: ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/app/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        run: |
+          docker tag "$IMAGE_NAME:$GITHUB_SHA" "$TARGET"
+          docker push "$TARGET"
