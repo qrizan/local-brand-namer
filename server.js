@@ -13,6 +13,13 @@ if (config.provider === "vertex") {
 
 const app = express();
 app.use(express.json());
+
+// Health check for Kubernetes probes. It does not call the LLM provider: if
+// the provider is down, every Pod would fail the check and leave the Service.
+app.get("/healthz", (req, res) => {
+  res.json({ status: "ok" });
+});
+
 app.use(express.static("dist"));
 
 // batasi 30 request per 15 menit per IP untuk semua endpoint /api
@@ -52,6 +59,16 @@ app.post("/api/variations", async (req, res) => {
   }
 });
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   console.log(`Server running at http://localhost:${config.port}`);
+});
+
+// Kubernetes (and docker stop) sends SIGTERM before stopping the container.
+// Stop accepting new connections, let requests in progress finish, then exit.
+// If they do not finish in time, the kubelet kills the process with SIGKILL.
+process.on("SIGTERM", () => {
+  console.log("SIGTERM received, closing server");
+  server.close(() => {
+    process.exit(0);
+  });
 });
