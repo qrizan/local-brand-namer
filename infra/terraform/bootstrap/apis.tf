@@ -9,6 +9,8 @@ locals {
     "iamcredentials.googleapis.com",       # short-lived credentials (WIF prerequisite)
     "billingbudgets.googleapis.com",       # budget alert and spend cap
     "aiplatform.googleapis.com",           # Vertex AI (Gemini)
+    "compute.googleapis.com",              # VPC, firewall, load balancer for the platform stack
+    "container.googleapis.com",            # GKE cluster and node pool
   ])
 }
 
