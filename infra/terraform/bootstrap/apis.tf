@@ -11,6 +11,8 @@ locals {
     "aiplatform.googleapis.com",           # Vertex AI (Gemini)
     "compute.googleapis.com",              # VPC, firewall, load balancer for the platform stack
     "container.googleapis.com",            # GKE cluster and node pool
+    "logging.googleapis.com",              # GKE system and workload logs
+    "monitoring.googleapis.com",           # GKE system metrics
   ])
 }
 
