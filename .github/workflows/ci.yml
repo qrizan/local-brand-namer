@@ -54,6 +54,12 @@ jobs:
       - name: Validate bootstrap
         run: terraform -chdir=infra/terraform/bootstrap validate
 
+      - name: Init platform
+        run: terraform -chdir=infra/terraform/platform init -backend=false
+
+      - name: Validate platform
+        run: terraform -chdir=infra/terraform/platform validate
+
   image:
     needs: [test, terraform]
     runs-on: ubuntu-latest
