@@ -42,14 +42,20 @@ gcloud billing accounts describe <BILLING_ACCOUNT_ID>
 
 ## Variables
 
-Export these in every new terminal:
+Put the values in `infra/terraform/bootstrap/terraform.tfvars`. Terraform loads this file automatically ([variable definitions files](https://developer.hashicorp.com/terraform/language/values/variables#variable-definitions-tfvars-files)), and `.gitignore` excludes `*.tfvars`. Confirm the file is ignored before you write real values:
 
 ```bash
-export TF_VAR_project_id=<PROJECT_ID>
-export TF_VAR_billing_account=<BILLING_ACCOUNT_ID>
-export TF_VAR_github_repository_id=<REPO_ID>
-export TF_VAR_github_repository_owner_id=<OWNER_ID>
+git check-ignore -v infra/terraform/bootstrap/terraform.tfvars
 ```
+
+```hcl
+project_id                 = "<PROJECT_ID>"
+billing_account            = "<BILLING_ACCOUNT_ID>"
+github_repository_id       = "<REPO_ID>"
+github_repository_owner_id = "<OWNER_ID>"
+```
+
+Alternatively, export `TF_VAR_project_id`, `TF_VAR_billing_account`, `TF_VAR_github_repository_id`, and `TF_VAR_github_repository_owner_id`. Exported values last only for the current shell session.
 
 Get the two numeric GitHub IDs with:
 
