@@ -30,6 +30,8 @@ Thumbs.db
 *.tfplan
 crash.log
 
+# Kustomize overlay with the real registry path (holds the project ID)
+deploy/k8s/overlays/gke-project/
 
 # Internal working documents — never commit
 internal/

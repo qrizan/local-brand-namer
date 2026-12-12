@@ -1,0 +1,20 @@
+# GKE cluster, mock provider. Adds the Pod identity and the external load
+# balancer (Gateway API). The registry path of the image holds the project ID,
+# so it is set by a git-ignored overlay on top of this one (gke-project).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The namespace in base applies only to base resources; set it again for the
+# resources added here.
+namespace: local-brand-namer
+resources:
+  - ../../base
+  - serviceaccount.yaml
+  - gateway.yaml
+  - httproute.yaml
+  - healthcheckpolicy.yaml
+patches:
+  - path: deployment-patch.yaml
+images:
+  - name: local-brand-namer
+    # Commit on main whose image CI pushed to Artifact Registry.
+    newTag: 150360adf1921ed89d0055231b2395afcd003948

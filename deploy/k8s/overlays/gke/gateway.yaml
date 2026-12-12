@@ -1,0 +1,16 @@
+# The GKE Gateway controller creates a global external Application Load
+# Balancer for this Gateway. These Google Cloud resources are not in Terraform:
+# delete this Gateway with kubectl before destroying the cluster.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: local-brand-namer
+  labels:
+    app.kubernetes.io/name: local-brand-namer
+spec:
+  gatewayClassName: gke-l7-global-external-managed
+  listeners:
+    # HTTP only: there is no domain, so no certificate.
+    - name: http
+      protocol: HTTP
+      port: 80
