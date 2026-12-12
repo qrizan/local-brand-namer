@@ -1,0 +1,20 @@
+# Unlike Ingress, the Gateway does not read the Pod readinessProbe; without
+# this policy the load balancer checks "/". Must be in the Service's namespace.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: local-brand-namer
+  labels:
+    app.kubernetes.io/name: local-brand-namer
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        # Answers without calling the LLM. No port is set, so the check uses
+        # the port that receives traffic (USE_SERVING_PORT).
+        requestPath: /healthz
+  targetRef:
+    group: ""
+    kind: Service
+    name: local-brand-namer

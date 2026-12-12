@@ -1,0 +1,9 @@
+# Run the Pods as the ServiceAccount above instead of "default".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: local-brand-namer
+spec:
+  template:
+    spec:
+      serviceAccountName: local-brand-namer

@@ -96,6 +96,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/k8s"
           kubectl kustomize deploy/k8s/overlays/local > "$RUNNER_TEMP/k8s/local.yaml"
+          kubectl kustomize deploy/k8s/overlays/gke > "$RUNNER_TEMP/k8s/gke.yaml"
 
       - name: Scan Kubernetes manifests
         run: trivy config --exit-code 1 "$RUNNER_TEMP/k8s"
