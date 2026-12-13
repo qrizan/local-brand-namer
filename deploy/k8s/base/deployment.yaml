@@ -71,8 +71,8 @@ spec:
           # mostly waits on the network).
           resources:
             requests:
-              # 50m is the smallest CPU request GKE Autopilot accepts on
-              # clusters that support bursting.
+              # The scheduler reserves this much CPU on the node for the Pod;
+              # measured usage is near 0%, so the request stays small.
               cpu: 50m
               # Measured peak (~99 MiB) plus about 30% headroom.
               memory: 128Mi
