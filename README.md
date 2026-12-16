@@ -109,6 +109,7 @@ Copy `.env.example` to `.env` and fill it in. `.env` is ignored by git.
 | `LLM_MODEL` | `vertex` only | `gemini-3.8-flash` |
 | `LLM_THINKING_LEVEL` | No | `LOW` (default), `MEDIUM`, `HIGH` |
 | `PORT` | No | Integer, default `3001` |
+| `TRUST_PROXY_HOPS` | No | Number of reverse proxies in front of the app, default `0`; `2` behind the GKE Gateway load balancer |
 
 Vertex mode needs:
 

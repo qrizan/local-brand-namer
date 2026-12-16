@@ -15,10 +15,11 @@ describe("loadConfig", () => {
     assert.equal(config.provider, "mock");
     assert.equal(config.thinkingLevel, "LOW");
     assert.equal(config.port, 3001);
+    assert.equal(config.trustProxyHops, 0);
   });
 
   it("accepts a complete vertex config", () => {
-    const config = loadConfig({ ...VERTEX_ENV, LLM_THINKING_LEVEL: "MEDIUM", PORT: "8080" });
+    const config = loadConfig({ ...VERTEX_ENV, LLM_THINKING_LEVEL: "MEDIUM", PORT: "8080", TRUST_PROXY_HOPS: "2" });
     assert.deepEqual(config, {
       provider: "vertex",
       project: "test-project",
@@ -26,6 +27,7 @@ describe("loadConfig", () => {
       model: "gemini-3.8-flash",
       thinkingLevel: "MEDIUM",
       port: 8080,
+      trustProxyHops: 2,
     });
   });
 
@@ -51,6 +53,15 @@ describe("loadConfig", () => {
   it("rejects a PORT that is not an integer in range", () => {
     for (const port of ["abc", "0", "65536", "30.5"]) {
       assert.throws(() => loadConfig({ LLM_PROVIDER: "mock", PORT: port }), /PORT must be an integer/);
+    }
+  });
+
+  it("rejects a TRUST_PROXY_HOPS that is not a whole number", () => {
+    for (const hops of ["-1", "abc", "1.5", "true"]) {
+      assert.throws(
+        () => loadConfig({ LLM_PROVIDER: "mock", TRUST_PROXY_HOPS: hops }),
+        /TRUST_PROXY_HOPS must be an integer/
+      );
     }
   });
 
