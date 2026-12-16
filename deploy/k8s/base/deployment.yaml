@@ -105,6 +105,17 @@ spec:
             # Default is 10 s: a Pod that is not ready at the first check would
             # wait up to 10 s more. 2 s matches the measured startup time.
             periodSeconds: 2
+          # When a Pod is deleted, its endpoint is removed from Services and
+          # load balancers at the same time as the container is stopped, not
+          # before. On GKE the load balancer kept sending requests to a stopping
+          # Pod for about 13-17 s. Wait here before SIGTERM so the server keeps
+          # answering until it no longer gets traffic. The wait counts toward
+          # terminationGracePeriodSeconds (default 30 s), which leaves about
+          # 10 s for the server to shut down.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 20
           securityContext:
             allowPrivilegeEscalation: false
             # The server only reads files; nothing can be written to the image.
