@@ -16,6 +16,16 @@ spec:
   # reports a broken image or config sooner and still leaves room for a slow
   # image pull or a new node.
   progressDeadlineSeconds: 120
+  # Replace one Pod at a time: remove an old Pod first, then start a new one
+  # in its place. The defaults (25%: one extra Pod, none removed until a new
+  # one is ready) need free CPU on the node the spread rule below picks, and
+  # system Pods leave too little room on small nodes. Two of three Pods serve
+  # traffic during an update.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   # Which Pods this Deployment owns. Must match the template labels below.
   selector:
     matchLabels:
@@ -72,8 +82,11 @@ spec:
           resources:
             requests:
               # The scheduler reserves this much CPU on the node for the Pod;
-              # measured usage is near 0%, so the request stays small.
-              cpu: 50m
+              # measured usage is near 0%, so the request stays small. On a
+              # 2-node e2-medium GKE cluster, system Pods can leave about 89m
+              # on one node: 40m lets an old and a new Pod share it during an
+              # update.
+              cpu: 40m
               # Measured peak (~99 MiB) plus about 30% headroom.
               memory: 128Mi
             limits:
