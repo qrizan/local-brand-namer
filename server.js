@@ -12,6 +12,13 @@ if (config.provider === "vertex") {
 }
 
 const app = express();
+// Behind a load balancer the TCP connection comes from the proxy, not the
+// client. With the number of proxies set, req.ip is the client address taken
+// from X-Forwarded-For. Left unset (false) when there is no proxy, so
+// express-rate-limit still warns if an X-Forwarded-For header shows up.
+if (config.trustProxyHops > 0) {
+  app.set("trust proxy", config.trustProxyHops);
+}
 app.use(express.json());
 
 // Health check for Kubernetes probes. It does not call the LLM provider: if
@@ -33,6 +40,11 @@ const apiLimiter = rateLimit({
   },
 });
 
+// One line per API request with the address the rate limiter counts.
+app.use("/api", (req, res, next) => {
+  console.log("api request", req.method, req.path, "ip", req.ip);
+  next();
+});
 app.use("/api", apiLimiter);
 
 const generateJson = createGenerateJson(config);

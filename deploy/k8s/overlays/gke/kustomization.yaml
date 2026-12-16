@@ -14,6 +14,13 @@ resources:
   - healthcheckpolicy.yaml
 patches:
   - path: deployment-patch.yaml
+# Requests reach the Pods through the load balancer's proxy, which adds
+# "CLIENT_IP,LOAD_BALANCER_IP" to X-Forwarded-For: the client is 2 hops back.
+configMapGenerator:
+  - name: local-brand-namer
+    behavior: merge
+    literals:
+      - TRUST_PROXY_HOPS=2
 images:
   - name: local-brand-namer
     # Commit on main whose image CI pushed to Artifact Registry.
