@@ -24,4 +24,4 @@ configMapGenerator:
 images:
   - name: local-brand-namer
     # Commit on main whose image CI pushed to Artifact Registry.
-    newTag: 150360adf1921ed89d0055231b2395afcd003948
+    newTag: e73734b389d366c1fa5326211e9f03d7b940fe40
