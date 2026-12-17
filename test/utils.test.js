@@ -142,35 +142,83 @@ describe("validateVariationResponse", () => {
 });
 
 describe("generateJsonWithRetry", () => {
-  it("returns the result after one failed attempt", async () => {
+  // An error shaped like the ApiError of @google/genai: a message and an HTTP status.
+  function apiError(status) {
+    return Object.assign(new Error(`status ${status}`), { status });
+  }
+
+  function failingThenOk(error, failures) {
     let calls = 0;
     const generateJson = async () => {
       calls += 1;
-      if (calls === 1) {
-        throw new Error("temporary");
+      if (calls <= failures) {
+        throw error;
       }
       return "{}";
     };
+    return { generateJson, calls: () => calls };
+  }
 
-    const result = await generateJsonWithRetry(generateJson, "system", "user", {});
+  const fast = { delayMs: 0, log: () => {} };
+
+  it("retries once on a retryable status and returns the result", async () => {
+    const { generateJson, calls } = failingThenOk(apiError(503), 1);
+    const result = await generateJsonWithRetry(generateJson, "system", "user", {}, fast);
     assert.equal(result, "{}");
-    assert.equal(calls, 2);
+    assert.equal(calls(), 2);
   });
 
-  it("gives up after 3 attempts with the default retries", async () => {
+  it("gives up after 2 attempts on a retryable status", async () => {
+    const { generateJson, calls } = failingThenOk(apiError(429), 5);
+    await assert.rejects(generateJsonWithRetry(generateJson, "system", "user", {}, fast), { status: 429 });
+    assert.equal(calls(), 2);
+  });
+
+  for (const status of [400, 403, 404]) {
+    it(`does not retry status ${status}`, async () => {
+      const { generateJson, calls } = failingThenOk(apiError(status), 5);
+      await assert.rejects(generateJsonWithRetry(generateJson, "system", "user", {}, fast), { status });
+      assert.equal(calls(), 1);
+    });
+  }
+
+  it("does not retry an error without a status", async () => {
+    const { generateJson, calls } = failingThenOk(new Error("Vertex AI returned no text."), 5);
+    await assert.rejects(generateJsonWithRetry(generateJson, "system", "user", {}, fast), {
+      message: "Vertex AI returned no text.",
+    });
+    assert.equal(calls(), 1);
+  });
+
+  it("logs one line per failed attempt", async () => {
+    const lines = [];
+    const { generateJson } = failingThenOk(apiError(503), 5);
+    await assert.rejects(
+      generateJsonWithRetry(generateJson, "system", "user", {}, { delayMs: 0, log: line => lines.push(line) }),
+    );
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /^llm attempt 1\/2 failed status 503 after \d+ ms: status 503$/);
+    assert.match(lines[1], /^llm attempt 2\/2 failed status 503 /);
+  });
+
+  it("stops at the deadline", async () => {
     let calls = 0;
-    const generateJson = async () => {
+    // Like the SDK: the call only ends when the signal aborts.
+    const generateJson = (system, user, schema, signal) => {
       calls += 1;
-      throw new Error("down");
+      return new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason));
+      });
     };
 
-    await assert.rejects(generateJsonWithRetry(generateJson, "system", "user", {}), {
-      message: "down",
-    });
-    assert.equal(calls, 3);
+    await assert.rejects(
+      generateJsonWithRetry(generateJson, "system", "user", {}, { ...fast, deadlineMs: 50 }),
+      { name: "TimeoutError" },
+    );
+    assert.equal(calls, 1);
   });
 
-  it("passes system, user, and schema through", async () => {
+  it("passes system, user, schema, and the deadline signal through", async () => {
     const schema = { type: "OBJECT" };
     let received;
     const generateJson = async (...args) => {
@@ -178,7 +226,8 @@ describe("generateJsonWithRetry", () => {
       return "{}";
     };
 
-    await generateJsonWithRetry(generateJson, "system", "user", schema, 0);
-    assert.deepEqual(received, ["system", "user", schema]);
+    await generateJsonWithRetry(generateJson, "system", "user", schema, fast);
+    assert.deepEqual(received.slice(0, 3), ["system", "user", schema]);
+    assert.ok(received[3] instanceof AbortSignal);
   });
 });

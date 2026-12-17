@@ -40,18 +40,30 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-export async function generateJsonWithRetry(generateJson, system, user, schema, retries = 2) {
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      return await generateJson(system, user, schema);
-    } catch (error) {
-      const isLastAttempt = attempt === retries;
+// Statuses worth another attempt: the default retryable list of @google/genai
+// (HttpRetryOptions.httpStatusCodes). Other errors, such as 403 or 404, fail at once.
+export const RETRYABLE_STATUS_CODES = [408, 429, 500, 502, 503, 504, 529];
 
-      if (isLastAttempt) {
+// One retry layer for LLM calls. The deadline covers all attempts and stays
+// under the 30 second load balancer timeout. Each failed attempt is logged.
+export async function generateJsonWithRetry(generateJson, system, user, schema, options = {}) {
+  const { attempts = 2, delayMs = 1000, deadlineMs = 25000, log = console.error } = options;
+  const signal = AbortSignal.timeout(deadlineMs);
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const startedAt = Date.now();
+    try {
+      return await generateJson(system, user, schema, signal);
+    } catch (error) {
+      const status = error?.status ?? "none";
+      log(`llm attempt ${attempt}/${attempts} failed status ${status} after ${Date.now() - startedAt} ms: ${error?.message}`);
+
+      const retryable = RETRYABLE_STATUS_CODES.includes(error?.status) && !signal.aborted;
+      if (attempt === attempts || !retryable) {
         throw error;
       }
 
-      await wait(700 * (attempt + 1));
+      await wait(delayMs);
     }
   }
 }
