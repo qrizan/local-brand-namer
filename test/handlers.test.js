@@ -35,14 +35,15 @@ describe("handleNames", () => {
     assert.equal(result.status, 200);
     assert.equal(typeof result.body.content, "string");
     assert.equal(JSON.parse(result.body.content).names[0].name, "Kopi Kampus");
-    assert.deepEqual(calls, [[nameGeneratorPrompt, "warung kopi", nameSchema]]);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].slice(0, 3), [nameGeneratorPrompt, "warung kopi", nameSchema]);
   });
 
   it("propagates an LLM error so the server can answer 500", async () => {
     const generateJson = async () => {
       throw new Error("vertex down");
     };
-    await assert.rejects(handleNames(generateJson, "warung kopi"), { message: "vertex down" });
+    await assert.rejects(handleNames(generateJson, "warung kopi", { log: () => {} }), { message: "vertex down" });
   });
 });
 
@@ -60,8 +61,11 @@ describe("handleVariations", () => {
 
     assert.equal(result.status, 200);
     assert.equal(JSON.parse(result.body.content).variations[0].name, "Kopi Kuliah");
-    assert.deepEqual(calls, [
-      [nameVariationPrompt, "Nama awal: Kopi Kampus\n\n<brief>\nwarung kopi\n</brief>", variationSchema],
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].slice(0, 3), [
+      nameVariationPrompt,
+      "Nama awal: Kopi Kampus\n\n<brief>\nwarung kopi\n</brief>",
+      variationSchema,
     ]);
   });
 });

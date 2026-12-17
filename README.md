@@ -23,7 +23,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 - Structured JSON output from the model (`responseSchema`), validated and normalized again on the server
 - Two LLM providers behind one function: `mock` (fixed data, no network, no credentials) and `vertex` (Gemini on Vertex AI)
 - Environment variables validated at startup; the server refuses to start on a bad configuration
-- Retry on LLM failure (2 retries, 700 ms and 1400 ms apart)
+- One retry, 1 s later, only for temporary LLM errors (HTTP 408, 429, 500, 502, 503, 504, 529); a 25 s deadline per request, under the 30 s load balancer timeout; one log line per failed attempt
 - Rate limiting on `/api` (30 requests per 15 minutes per IP)
 - No API keys: Vertex AI is called with Application Default Credentials locally and Workload Identity Federation for GKE in the cluster
 

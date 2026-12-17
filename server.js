@@ -52,7 +52,7 @@ const generateJson = createGenerateJson(config);
 app.post("/api/names", async (req, res) => {
   const { prompt } = req.body;
   try {
-    const result = await handleNames(generateJson, prompt, 2);
+    const result = await handleNames(generateJson, prompt);
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error(error);
@@ -63,7 +63,7 @@ app.post("/api/names", async (req, res) => {
 app.post("/api/variations", async (req, res) => {
   const { baseName, prompt } = req.body;
   try {
-    const result = await handleVariations(generateJson, baseName, prompt, 2);
+    const result = await handleVariations(generateJson, baseName, prompt);
     res.status(result.status).json(result.body);
   } catch (error) {
     console.error(error);
