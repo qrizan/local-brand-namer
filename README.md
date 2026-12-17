@@ -14,7 +14,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 | GCP foundation (Terraform `bootstrap`) | Done. See [infra/terraform/bootstrap/README.md](infra/terraform/bootstrap/README.md). |
 | CI (GitHub Actions, push to Artifact Registry) | Done. See [CI](#ci). |
 | Kubernetes on kind | Done. See [Run on kind](#run-on-kind). |
-| GKE | In progress. The cluster is created per session from [infra/terraform/platform/README.md](infra/terraform/platform/README.md); the app is exposed through a Gateway (`deploy/k8s/overlays/gke`). |
+| GKE | In progress. The cluster is created per session from [infra/terraform/platform/README.md](infra/terraform/platform/README.md); the app runs in vertex mode behind a Gateway. See [Run on GKE](#run-on-gke). |
 
 ## Features
 
@@ -25,7 +25,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 - Environment variables validated at startup; the server refuses to start on a bad configuration
 - Retry on LLM failure (2 retries, 700 ms and 1400 ms apart)
 - Rate limiting on `/api` (30 requests per 15 minutes per IP)
-- No API keys: Vertex AI is called with Application Default Credentials
+- No API keys: Vertex AI is called with Application Default Credentials locally and Workload Identity Federation for GKE in the cluster
 
 ## Limitations
 
@@ -67,7 +67,9 @@ local-brand-namer/
 ├── deploy/kind/cluster.yaml          # local kind cluster: 1 control plane, 2 workers
 ├── deploy/k8s/base/                  # Kustomize base: Namespace, ConfigMap, Deployment, Service, PodDisruptionBudget
 ├── deploy/k8s/overlays/local/        # kind: locally built image, mock provider
-└── infra/terraform/bootstrap/        # APIs, state bucket, Artifact Registry, CI identity, budget
+├── deploy/k8s/overlays/gke/          # GKE: image from Artifact Registry, vertex provider, Gateway
+├── infra/terraform/bootstrap/        # APIs, state bucket, Artifact Registry, CI identity, budget
+└── infra/terraform/platform/         # VPC, GKE cluster and node pool, app IAM
 ```
 
 ## Architecture (current)
@@ -85,7 +87,8 @@ handlers.js ── validate input ── generateJson(system, user, schema) ─�
                        ▼                           ▼
                 LLM_PROVIDER=mock          LLM_PROVIDER=vertex
                 fixed sample data          Vertex AI, gemini-3.8-flash,
-                                           location global, ADC credentials
+                                           location global, ADC (local) or
+                                           Workload Identity (GKE)
 ```
 
 ## API
@@ -197,6 +200,49 @@ Preview changes with `kubectl diff -k deploy/k8s/overlays/local` before applying
 ```bash
 kind delete cluster --name local-brand-namer
 ```
+
+## Run on GKE
+
+The `gke` overlay runs the app in vertex mode behind a Gateway (global external Application Load Balancer, HTTP only). The Pods call Vertex AI as the Kubernetes ServiceAccount `local-brand-namer` through Workload Identity Federation for GKE, so no key is stored in the cluster.
+
+Requires the `platform` cluster with `kubectl` connected to it ([infra/terraform/platform/README.md](infra/terraform/platform/README.md)). The image tag in `deploy/k8s/overlays/gke/kustomization.yaml` must exist in Artifact Registry; CI pushes one for every commit on `main`.
+
+The image path and `GOOGLE_CLOUD_PROJECT` hold the project ID, which is not committed. Create `deploy/k8s/overlays/gke-project/kustomization.yaml` (ignored by git) on top of the `gke` overlay:
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../gke
+configMapGenerator:
+  - name: local-brand-namer
+    behavior: merge
+    literals:
+      - GOOGLE_CLOUD_PROJECT=<PROJECT_ID>
+images:
+  - name: local-brand-namer
+    newName: us-central1-docker.pkg.dev/<PROJECT_ID>/app/local-brand-namer
+```
+
+Check the result with `kubectl kustomize deploy/k8s/overlays/gke-project`: the ConfigMap must hold `LLM_PROVIDER: vertex` and your project ID. Deploy:
+
+```bash
+kubectl apply -k deploy/k8s/overlays/gke-project
+kubectl rollout status deployment/local-brand-namer -n local-brand-namer
+kubectl get gateway local-brand-namer -n local-brand-namer
+```
+
+The load balancer takes a few minutes. When `PROGRAMMED` is `True`, open `http://<ADDRESS>`. Every name request is a paid Vertex AI call.
+
+Before destroying the cluster, delete the objects so GKE removes the load balancer:
+
+```bash
+kubectl delete -k deploy/k8s/overlays/gke
+gcloud compute forwarding-rules list
+gcloud compute backend-services list
+```
+
+Both lists must be empty before `terraform destroy`.
 
 ## CI
 

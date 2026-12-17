@@ -1,6 +1,7 @@
-# GKE cluster, mock provider. Adds the Pod identity and the external load
-# balancer (Gateway API). The registry path of the image holds the project ID,
-# so it is set by a git-ignored overlay on top of this one (gke-project).
+# GKE cluster, vertex provider. Adds the Pod identity and the external load
+# balancer (Gateway API). The registry path of the image and
+# GOOGLE_CLOUD_PROJECT hold the project ID, so they are set by a git-ignored
+# overlay on top of this one (gke-project).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # The namespace in base applies only to base resources; set it again for the
@@ -21,6 +22,10 @@ configMapGenerator:
     behavior: merge
     literals:
       - TRUST_PROXY_HOPS=2
+      # Credentials come from Workload Identity Federation for GKE (no key).
+      - LLM_PROVIDER=vertex
+      - GOOGLE_CLOUD_LOCATION=global
+      - LLM_MODEL=gemini-3.8-flash
 images:
   - name: local-brand-namer
     # Commit on main whose image CI pushed to Artifact Registry.
