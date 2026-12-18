@@ -272,7 +272,7 @@ One GitHub Actions workflow, [.github/workflows/ci.yml](.github/workflows/ci.yml
 | Event | What runs |
 |---|---|
 | Pull request | Unit tests, Terraform checks, image build, scans, smoke test |
-| Push to `main` | The same, then the image is pushed to Artifact Registry |
+| Push to `main` | The same, then the image is pushed to Artifact Registry (skipped when the `GCP_WIF_PROVIDER` secret is not set, for example on a fork) |
 
 Jobs:
 
@@ -282,7 +282,7 @@ Jobs:
   1. `docker build --provenance=false`, so each push stores one image version (the registry keeps the 5 most recent).
   2. `trivy image` and `trivy config`. Kubernetes manifests are scanned as rendered by Kustomize (`kubectl kustomize`), since the base alone has no image tag or namespace. Any finding fails the build; accepted findings are listed with a reason in `.trivyignore`.
   3. Smoke test: start the container in mock mode and check that `POST /api/names` returns 5 names.
-  4. On `main` only: push `us-central1-docker.pkg.dev/<PROJECT_ID>/app/local-brand-namer:<commit SHA>`.
+  4. On `main` only, when the secrets below are set: push `us-central1-docker.pkg.dev/<PROJECT_ID>/app/local-brand-namer:<commit SHA>`.
 
 Security:
 

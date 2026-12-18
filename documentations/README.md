@@ -28,7 +28,7 @@ Container images in Artifact Registry, tagged with the commit SHA. CI pushes one
 
 ![Artifact Registry images](screenshots/01-ar-repo-images.png)
 
-Cleanup policies keep the 5 most recent images and delete the others:
+Cleanup policies are set to keep the 5 most recent images and delete the others. The screenshot above still shows 8: the policies are applied by a background job that runs periodically, and Google documents that changes take effect within about a day ([cleanup policy overview](https://docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy-overview)). Whether the job later removed the older 3 was not checked.
 
 ![Artifact Registry cleanup policies](screenshots/02-ar-cleanup-policy.png)
 
@@ -74,7 +74,7 @@ Load balancer `503` responses with `failed_to_connect_to_backend` during the rol
 | 2 × `e2-medium` nodes, `us-central1` | $0.067/hour |
 | Gateway forwarding rule | $0.025/hour |
 | Boot disks, VPC Flow Logs ($0.25/GiB) | Not measured per hour |
-| Gemini 3.8 Flash | $1.5 / $7.5 per 1M input/output tokens (from 1 Jan 2027) |
+| Gemini 3.8 Flash | $1.5 / $7.5 per 1M input/output tokens from 1 Jan 2027; the rate before that date was not recorded |
 
 The platform was created only for working sessions and destroyed at the end of each. The budget page above shows the month's gross cost (credits excluded on purpose).
 
