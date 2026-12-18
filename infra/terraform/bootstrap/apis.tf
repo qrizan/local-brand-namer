@@ -21,7 +21,6 @@ resource "google_project_service" "enabled" {
 
   service = each.value
 
-  # Never disable an API as a side effect of destroy: other resources in the
-  # project may still depend on it. Enabled APIs cost nothing.
+  # bootstrap is permanent; never disable an API as a side effect of destroy.
   disable_on_destroy = false
 }

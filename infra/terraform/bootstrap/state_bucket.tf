@@ -8,10 +8,8 @@ resource "google_storage_bucket" "tfstate" {
   name     = "${var.project_id}-tfstate"
   location = var.region
 
-  # Final teardown: destroy may delete the bucket and the objects in it.
-  # While the project was in use this was "PREVENT", so no plan could delete it.
-  deletion_policy = "DELETE"
-  force_destroy   = true
+  # Losing this bucket loses every stack's state. Plan fails on any delete.
+  deletion_policy = "PREVENT"
 
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"

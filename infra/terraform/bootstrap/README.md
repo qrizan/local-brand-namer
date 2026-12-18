@@ -1,11 +1,11 @@
 # bootstrap
 
-GCP foundation for this project: created once, kept while the project is in use, and destroyed only at the end (see "Teardown").
+Permanent GCP foundation for this project. It is created once and never destroyed.
 
 | File | Creates |
 |---|---|
 | `apis.tf` | Required APIs |
-| `state_bucket.tf` | GCS bucket for Terraform state (versioned) |
+| `state_bucket.tf` | GCS bucket for Terraform state (versioned, delete-protected) |
 | `artifact_registry.tf` | Docker repository `app`; keeps the 5 newest image versions |
 | `wif_github.tf` | Workload Identity pool `github` and provider `github-actions` (one repository, `main` only) |
 | `iam_ci.tf` | `roles/artifactregistry.writer` on `app` for that repository |
@@ -199,40 +199,9 @@ curl -X DELETE \
 
 Docs: [spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps), [Budget API spend cap](https://docs.cloud.google.com/billing/docs/how-to/budget-api-spend-cap).
 
-## Teardown
-
-Destroy the `platform` stack first (`scripts/destroy.sh`). Then:
-
-1. Apply the current code, so the state bucket can be deleted (see "Checks before every apply").
-2. Remove the Vertex AI spend cap (step 4 of the section above).
-3. Move the state out of the bucket that is about to be deleted. Disable the GCS backend, then answer `yes` when asked to copy the state:
-
-```bash
-mv infra/terraform/bootstrap/backend.tf infra/terraform/bootstrap/backend.tf.off
-```
-
-```bash
-terraform -chdir=infra/terraform/bootstrap init -migrate-state
-```
-
-4. Destroy. This deletes the registry with all images, the state bucket, the Workload Identity pool, the IAM binding and the budget. APIs stay enabled:
-
-```bash
-terraform -chdir=infra/terraform/bootstrap destroy
-```
-
-5. Delete the repository secrets `GCP_PROJECT_ID` and `GCP_WIF_PROVIDER`. CI then skips the push steps.
-6. Delete the local `terraform.tfstate` and `terraform.tfstate.backup` files, and restore `backend.tf`:
-
-```bash
-mv infra/terraform/bootstrap/backend.tf.off infra/terraform/bootstrap/backend.tf
-```
-
-The GCP project itself is managed with `gcloud` and is not deleted here.
-
 ## Things to know
 
 - **The budget in `budget.tf` only sends alerts.** It never stops usage; the spend cap does. Free trial credits are excluded, so the alerts track gross cost.
-- **The state bucket has `deletion_policy = "DELETE"` and `force_destroy = true`** for the final teardown. Set `deletion_policy = "PREVENT"` while the project is in use, so that no plan can delete the bucket.
+- **The state bucket has `deletion_policy = "PREVENT"`.** Any plan that would delete it fails.
 - **A deleted Workload Identity pool ID cannot be reused for about 30 days.**
 - **Two Trivy findings on the state bucket are accepted risks:** no CMEK (GCP-0066) and no usage logs (GCP-0077). They are ignored inline in `state_bucket.tf`.
