@@ -222,7 +222,7 @@ kind delete cluster --name local-brand-namer
 
 The `gke` overlay runs the app in vertex mode behind a Gateway (global external Application Load Balancer, HTTP only). The Pods call Vertex AI as the Kubernetes ServiceAccount `local-brand-namer` through Workload Identity Federation for GKE, so no key is stored in the cluster.
 
-Requires the `platform` cluster with `kubectl` connected to it ([infra/terraform/platform/README.md](infra/terraform/platform/README.md)). The image tag in `deploy/k8s/overlays/gke/kustomization.yaml` must exist in Artifact Registry; CI pushes one for every commit on `main`.
+Requires the `platform` cluster with `kubectl` connected to it ([infra/terraform/platform/README.md](infra/terraform/platform/README.md)). The image tag in `deploy/k8s/overlays/gke/kustomization.yaml` must exist in Artifact Registry; CI pushes one for every commit on `main`, and the registry keeps only the 5 most recent.
 
 The image path and `GOOGLE_CLOUD_PROJECT` hold the project ID, which is not committed. Create `deploy/k8s/overlays/gke-project/kustomization.yaml` (ignored by git) on top of the `gke` overlay:
 
@@ -308,13 +308,11 @@ The provider name can be read with:
 gcloud iam workload-identity-pools providers describe github-actions --project=<PROJECT_ID> --location=global --workload-identity-pool=github --format="value(name)"
 ```
 
-## Prompt engineering references
+## Prompt design
 
-The prompts in `prompts/index.js` follow these sources:
+The prompts in `prompts/index.js` were written when the app used an OpenAI model and were not changed in the move to Gemini. Their effect on output quality has not been measured on either model. Each choice below names the research it relates to and what that research actually tested.
 
-- **Delimiters separate data from instructions.** User input is wrapped in a `<brief>` tag so the business description is not read as extra instructions. Source: *"Defending Against Prompt Injection with Structured Queries (StruQ)"*, USENIX Security 2025. [BAIR Blog](https://bair.berkeley.edu/blog/2025/04/11/prompt-injection-defense/)
-- **Expert persona in the system prompt.** The system prompt uses an experienced naming consultant persona instead of a generic "helpful assistant". For creative open-ended tasks, an expert persona improved output quality by 0.3–0.9 points. Source: *"When 'A Helpful Assistant' Is Not Really Helpful: Personas in System Prompts Do Not Improve Performances of LLMs"*, Zheng et al., EMNLP 2024. [arXiv 2311.10054](https://arxiv.org/abs/2311.10054)
-- **Explicit negative instructions.** The system prompt states "do not do X" rules explicitly. Adding negative instructions raised format consistency from 86% to 100% on GPT-4o. Source: *"From Prompts to Templates: A Systematic Prompt Template Analysis for Real-world LLM Apps"*, Mao et al., TU Munich, 2025. [arXiv 2504.02052](https://arxiv.org/abs/2504.02052)
-- **Few constraints.** More than 5 constraints lowered model performance by up to 19%. Sources: *"What Prompts Don't Say: Understanding and Managing Underspecification in LLM Prompts"*, Yang et al., CMU, 2025. [arXiv 2505.13360](https://arxiv.org/abs/2505.13360) and *"Revisiting the Reliability of Language Models in Instruction-Following"*, Dong et al., 2025. [arXiv 2512.14754](https://arxiv.org/abs/2512.14754)
-
-These references were chosen when the app used an OpenAI model. The prompts did not change in the move to Gemini, and their effect on Gemini has not been measured.
+- **Brief in a delimiter.** The business description is wrapped in a `<brief>` tag, and the system prompt says to treat its content as data, not as instructions. StruQ separates instructions from data with reserved delimiter tokens and also fine-tunes the model to respect them; a plain-text tag gives none of that fine-tuned protection. Source: *"StruQ: Defending Against Prompt Injection with Structured Queries"*, Chen et al., to appear at USENIX Security 2025. [arXiv 2402.06363](https://arxiv.org/abs/2402.06363), [BAIR Blog](https://bair.berkeley.edu/blog/2025/04/11/prompt-injection-defense/)
+- **An explicit "do not" rule for the output.** Both prompts end with "reply only with valid JSON, without any extra text". In the study below, adding "Do not provide any other output text beyond the JSON string" to 15 prompts raised the share of JSON-only outputs from 86.67% to 100% on gpt-4o and from 40% to 100% on llama3-70b. Here Gemini also receives a `responseSchema`, which constrains the format directly. Source: *"From Prompts to Templates: A Systematic Prompt Template Analysis for Real-world LLMapps"*, Mao et al., FSE 2025 Industry Track. [arXiv 2504.02052](https://arxiv.org/abs/2504.02052)
+- **Expert persona.** The system prompt opens with a senior naming consultant persona. The study below found that personas in system prompts did not improve performance on 2,410 factual questions; creative tasks such as naming were not tested. The persona is kept, with no measured evidence for or against it here. Source: *"When 'A Helpful Assistant' Is Not Really Helpful: Personas in System Prompts Do Not Improve Performances of Large Language Models"*, Zheng et al., Findings of EMNLP 2024. [arXiv 2311.10054](https://arxiv.org/abs/2311.10054)
+- **Number of rules.** Accuracy falls as more requirements are given at once: 98.7% on average with one requirement, 85.0% for gpt-4o with 19. The name prompt has 3 principles, 7 naming rules, and 6 scoring criteria. Source: *"What Prompts Don't Say: Understanding and Managing Underspecification in LLM Prompts"*, Yang et al., 2025. [arXiv 2505.13360](https://arxiv.org/abs/2505.13360)

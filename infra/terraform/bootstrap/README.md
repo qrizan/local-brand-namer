@@ -95,7 +95,7 @@ Then run `plan`. It should report `No changes`.
 
 The state bucket does not exist yet. Create it with local state first, then move the state into it.
 
-Run on 18 Dec 2026 as part of "Rebuild after `terraform destroy`", with two differences: the local state for step 3 came from the destroyed stack instead of a fresh `init` (step 2), and step 6 ran only the `plan`.
+Tested on 18 Dec 2026 during the rebuild described in "Rebuild after `terraform destroy`". There, the local state came from the destroyed stack instead of a fresh `init`, and step 6 ran only `plan`.
 
 1. Disable the GCS backend for the first run:
 
@@ -138,7 +138,7 @@ This stack is not meant to be destroyed. If it is, rebuild it in the same projec
 
 A deleted Workload Identity pool or provider is kept for 30 days, and its ID cannot be reused in that time, so `apply` cannot create `github` and `github-actions` again. Restore both and import them. `terraform destroy` deletes the provider before the pool, so restoring the pool does not bring the provider back; it needs its own `undelete` ([manage pools and providers](https://docs.cloud.google.com/iam/docs/manage-workload-identity-pools-providers)).
 
-1. Keep the local state the destroy left behind (the backend was disabled as in "New project", step 1).
+1. Work with local state, as in "New project", steps 1 and 2. A destroy of this stack also runs with local state, because it deletes the state bucket; keep that state file.
 2. Restore the pool and the provider. The second command must print `ACTIVE`:
 
 ```bash

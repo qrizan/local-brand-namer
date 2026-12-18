@@ -67,8 +67,9 @@ jobs:
     permissions:
       contents: read
       id-token: write # OIDC token for WIF; the provider only accepts refs/heads/main
-    # Secrets cannot be used in a step's if; this flag can. It is false on forks
-    # and after the GCP project is torn down, so the push steps are skipped.
+    # Secrets cannot be used in a step's if; this flag can. It is false when the
+    # GCP_WIF_PROVIDER secret is not set (for example on a fork), so the push
+    # steps are skipped.
     env:
       HAS_GCP: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:

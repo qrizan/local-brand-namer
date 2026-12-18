@@ -8,9 +8,9 @@ What was built, how it was tested, and what was learned while moving a small Nod
 ## Result
 
 - The platform is code: `terraform apply` builds the network, the GKE cluster, and the IAM; `kubectl apply -k` deploys the app; [scripts/destroy.sh](../scripts/destroy.sh) tears it down without leftovers.
-- Rebuild test: from `terraform apply` to the first `200` through the load balancer took about 19.5 minutes (Terraform 8 min 17 s, load balancer ready about 5 min after the Gateway was created, the rest waiting for the next command). Destroy took about 9.5 minutes.
+- Rebuild test: from `terraform apply` to the first `200` through the load balancer took about 19.5 minutes: Terraform 8 min 17 s; connecting `kubectl`, deploying, and the time between commands about 6 min; the load balancer answering `200` about 5 min after the Gateway was created. Destroy took about 9.5 minutes.
 - No keys anywhere: CI pushes images and the Pods call Vertex AI through Workload Identity Federation.
-- 9 scenarios were run, 6 on kind and 7 on GKE; 5 problems found on GKE were fixed and retested there.
+- 9 scenarios, 13 runs: 6 on kind and 7 on GKE. 5 problems found on GKE were fixed and retested there.
 
 ## What runs where
 
@@ -60,11 +60,11 @@ Container logs and load balancer logs are kept in Cloud Logging after the cluste
 
 The app's retry log during the wrong-model test: one attempt, `404`, no retry:
 
-![App log in Cloud Logging](screenshots/50-log-s6-retry.png)
+![App log in Cloud Logging](screenshots/50-log-retry.png)
 
 Load balancer `503` responses with `failed_to_connect_to_backend` during the rolling update test before the fix. The first 12 rows (22:35:46 to 22:36:18) are that test; the later rows are from deleting the app before a destroy.
 
-![Load balancer 503 logs](screenshots/51-log-s3-lb-503.png)
+![Load balancer 503 logs](screenshots/51-log-lb-503.png)
 
 ## Cost
 
