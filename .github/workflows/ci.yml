@@ -67,6 +67,10 @@ jobs:
     permissions:
       contents: read
       id-token: write # OIDC token for WIF; the provider only accepts refs/heads/main
+    # Secrets cannot be used in a step's if; this flag can. It is false on forks
+    # and after the GCP project is torn down, so the push steps are skipped.
+    env:
+      HAS_GCP: ${{ secrets.GCP_WIF_PROVIDER != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -123,21 +127,21 @@ jobs:
         run: docker logs smoke
 
       - name: Authenticate to Google Cloud
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.HAS_GCP == 'true'
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
 
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.HAS_GCP == 'true'
 
       - name: Configure Docker for Artifact Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.HAS_GCP == 'true'
         run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
 
       - name: Push image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.HAS_GCP == 'true'
         env:
           TARGET: ${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/app/${{ env.IMAGE_NAME }}:${{ github.sha }}
         run: |
