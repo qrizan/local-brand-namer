@@ -90,6 +90,8 @@ Delete every Kubernetes object that created a load balancer (Gateway, Service of
 terraform -chdir=infra/terraform/platform destroy
 ```
 
+[scripts/destroy.sh](../../../scripts/destroy.sh) does both for this project's app: it deletes the `gke` overlay objects, waits until no forwarding rule or backend service is left, then runs `terraform destroy`.
+
 ## Things to know
 
 - **Cost per hour while it runs:** two `e2-medium` nodes at $0.03350571/hour each in `us-central1`, their boot disks, and VPC Flow Logs at $0.25/GiB. The cluster management fee is covered by the GKE free tier for one zonal cluster per billing account.
