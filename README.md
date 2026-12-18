@@ -242,7 +242,11 @@ gcloud compute forwarding-rules list
 gcloud compute backend-services list
 ```
 
-Both lists must be empty before `terraform destroy`.
+Both lists must be empty before `terraform destroy`. [scripts/destroy.sh](scripts/destroy.sh) runs these steps, waits for both lists to be empty, then runs `terraform destroy`:
+
+```bash
+./scripts/destroy.sh
+```
 
 ## CI
 
