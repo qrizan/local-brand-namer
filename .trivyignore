@@ -4,11 +4,3 @@
 # checks container health with probes in the Pod spec: the Deployment's
 # readiness probe calls /healthz. HEALTHCHECK is used by Docker only.
 DS-0026
-
-# BusyBox 1.38.0-r9 in the pinned node:26-alpine base image: denial of service
-# through a crafted AWK script. The container runs only `node server.js` and
-# the app code starts no other process, so awk is never run. The fix
-# (1.38.0-r10) is not in the Alpine 3.25 mirror or in node:26-alpine yet.
-# Remove this entry and update the base image digest once node:26-alpine ships
-# busybox 1.38.0-r10.
-CVE-2026-38753 exp:2026-12-31
