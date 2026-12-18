@@ -12,7 +12,7 @@ The main choices, with the options that were rejected and why. Each one was made
 
 - **Chosen:** one zonal Standard cluster in `us-central1-a`, one node pool with 2 fixed `e2-medium` nodes, 30 GB `pd-balanced` boot disks, private nodes, control plane reached only through the DNS-based endpoint.
 - **Rejected:**
-  - Autopilot: "GKE shuts down and replaces the node immediately and ignores any configured PodDisruptionBudgets" on drain, so the node drain test could not check the PodDisruptionBudget. It was also cheaper, by about $1 to $2 per 30 hours.
+  - Autopilot: "GKE shuts down and replaces the node immediately and ignores any configured PodDisruptionBudgets" on drain, so the node drain test could not check the PodDisruptionBudget. This outweighed its lower cost, about $1 to $2 less per 30 hours.
   - Standard regional: the $0.10/hour cluster fee is not covered by the free tier.
   - `e2-small`: about 1.4 GiB allocatable memory per node, while the memory used by GKE system Pods was not known yet. `e2-standard-2`: twice the price, capacity not needed.
 - **Trade-off:** node capacity is our problem. GKE system Pods reserve 639m to 851m of 940m CPU per node, which caused the stuck rollout and the preemption during the node drain.

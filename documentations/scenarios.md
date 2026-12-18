@@ -57,7 +57,7 @@ gcloud logging read 'resource.type="http_load_balancer" AND httpRequest.status=5
 ### Node drain on GKE
 
 - **Result:** 217/217 requests `200` during `kubectl drain` with the PodDisruptionBudget and the `preStop` sleep.
-- **Finding:** the remaining node had 49m CPU free, while the evicted Pods needed 205m. GKE system Pods (priority up to 2,000,000,000) preempted an app Pod (priority 0). The app ran on 2 of 3 Pods and `kube-dns` on 1 of 2 until `kubectl uncordon`. Not fixed; it needs bigger nodes or fewer system components.
+- **Finding:** the remaining node had 49m CPU free, while the evicted Pods needed 205m. A GKE system Pod (priority 1,000,000,000) preempted an app Pod (priority 0). The app ran on 2 of 3 Pods and `kube-dns` on 1 of 2 until `kubectl uncordon`. Not fixed; it needs bigger nodes or fewer system components.
 
 ### Vertex AI failure
 
