@@ -13,6 +13,9 @@ RUN npm run build
 # Runtime stage: production dependencies, server code, and dist/ only.
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
+# The pinned base image ships busybox 1.38.0-r9 with known CVEs; the fixed
+# build is in the Alpine repository before node:26-alpine picks it up.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
 COPY package.json package-lock.json ./
 # npm is not needed to run the server; removing it drops the scanner
 # findings in npm's own bundled dependencies.
