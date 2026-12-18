@@ -4,7 +4,7 @@ A small web app that suggests business names for the Indonesian market. The user
 
 ![Demo Local Brand Namer](screenshots/demo.png)
 
-This is a learning project. The app is being moved from Cloudflare to Google Cloud to practise Terraform, Kubernetes, and GCP. It is not a production service.
+This is a learning project. The app was moved from Cloudflare to Google Cloud to practise Terraform, Kubernetes, and GCP. It is not a production service.
 
 ## Status
 
@@ -14,7 +14,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 | GCP foundation (Terraform `bootstrap`) | Done. See [infra/terraform/bootstrap/README.md](infra/terraform/bootstrap/README.md). |
 | CI (GitHub Actions, push to Artifact Registry) | Done. See [CI](#ci). |
 | Kubernetes on kind | Done. See [Run on kind](#run-on-kind). |
-| GKE | In progress. The cluster is created per session from [infra/terraform/platform/README.md](infra/terraform/platform/README.md); the app runs in vertex mode behind a Gateway. See [Run on GKE](#run-on-gke). |
+| GKE | Done. The cluster is created per session from [infra/terraform/platform/README.md](infra/terraform/platform/README.md) and destroyed at the end; the app runs in vertex mode behind a Gateway. See [Run on GKE](#run-on-gke). |
 
 ## Features
 
@@ -24,7 +24,7 @@ This is a learning project. The app is being moved from Cloudflare to Google Clo
 - Two LLM providers behind one function: `mock` (fixed data, no network, no credentials) and `vertex` (Gemini on Vertex AI)
 - Environment variables validated at startup; the server refuses to start on a bad configuration
 - One retry, 1 s later, only for temporary LLM errors (HTTP 408, 429, 500, 502, 503, 504, 529); a 25 s deadline per request, under the 30 s load balancer timeout; one log line per failed attempt
-- Rate limiting on `/api` (30 requests per 15 minutes per IP)
+- Rate limiting on `/api`: 30 requests per 15 minutes per IP, counted in each Pod's memory, so with 3 replicas one client can get up to 3 × 30
 - No API keys: Vertex AI is called with Application Default Credentials locally and Workload Identity Federation for GKE in the cluster
 
 ## Limitations
@@ -69,10 +69,27 @@ local-brand-namer/
 ├── deploy/k8s/overlays/local/        # kind: locally built image, mock provider
 ├── deploy/k8s/overlays/gke/          # GKE: image from Artifact Registry, vertex provider, Gateway
 ├── infra/terraform/bootstrap/        # APIs, state bucket, Artifact Registry, CI identity, budget
-└── infra/terraform/platform/         # VPC, GKE cluster and node pool, app IAM
+├── infra/terraform/platform/         # VPC, GKE cluster and node pool, app IAM
+└── scripts/destroy.sh                # tear down the GKE platform in order
 ```
 
-## Architecture (current)
+## Architecture
+
+On GKE:
+
+```text
+GitHub Actions ──(Workload Identity Federation, no key)──► Artifact Registry
+                                                                │ image pull (Private Google Access)
+Internet ──► Global external Application Load Balancer ──► GKE Standard zonal cluster (us-central1-a, private nodes)
+             (created by the Gateway API)                    Deployment local-brand-namer, 3 Pods
+                                                                │ Workload Identity Federation for GKE (no key)
+                                                                ▼
+                                                      Vertex AI (gemini-3.8-flash, location global)
+```
+
+The nodes have no external IP and there is no Cloud NAT: Artifact Registry and Vertex AI are reached through Private Google Access.
+
+Inside the app:
 
 ```text
 Browser (index.html, index.js)
@@ -260,7 +277,7 @@ One GitHub Actions workflow, [.github/workflows/ci.yml](.github/workflows/ci.yml
 Jobs:
 
 - `test`: `npm ci` and `npm test` on Node.js 26.
-- `terraform`: `terraform fmt -check -recursive`, then `init -backend=false` and `validate` for `bootstrap`. No cloud credentials.
+- `terraform`: `terraform fmt -check -recursive`, then `init -backend=false` and `validate` for `bootstrap` and `platform`. No cloud credentials.
 - `image`, after both pass:
   1. `docker build --provenance=false`, so each push stores one image version (the registry keeps the 5 most recent).
   2. `trivy image` and `trivy config`. Kubernetes manifests are scanned as rendered by Kustomize (`kubectl kustomize`), since the base alone has no image tag or namespace. Any finding fails the build; accepted findings are listed with a reason in `.trivyignore`.
