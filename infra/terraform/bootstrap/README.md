@@ -1,6 +1,6 @@
 # bootstrap
 
-Permanent GCP foundation for this project. It is created once and never destroyed.
+Permanent GCP foundation for this project. It is created once and kept; only the `platform` stack is destroyed after each working session.
 
 | File | Creates |
 |---|---|
@@ -95,7 +95,7 @@ Then run `plan`. It should report `No changes`.
 
 The state bucket does not exist yet. Create it with local state first, then move the state into it.
 
-Not yet run exactly as written: the original bootstrap added `backend.tf` only after the first apply, so steps 1 and 4 (renaming `backend.tf`) are untested. Steps 2, 3, 5, 6 and 7 were run.
+Run on 18 Dec 2026 as part of "Rebuild after `terraform destroy`", with two differences: the local state for step 3 came from the destroyed stack instead of a fresh `init` (step 2), and step 6 ran only the `plan`.
 
 1. Disable the GCS backend for the first run:
 
@@ -131,6 +131,32 @@ terraform -chdir=infra/terraform/bootstrap plan
 ```
 
 7. Delete the local `terraform.tfstate` and `terraform.tfstate.backup` files. They are stale now and must never be committed.
+
+## Rebuild after `terraform destroy`
+
+This stack is not meant to be destroyed. If it is, rebuild it in the same project as follows; these steps were run on 18 Dec 2026.
+
+A deleted Workload Identity pool or provider is kept for 30 days, and its ID cannot be reused in that time, so `apply` cannot create `github` and `github-actions` again. Restore both and import them. `terraform destroy` deletes the provider before the pool, so restoring the pool does not bring the provider back; it needs its own `undelete` ([manage pools and providers](https://docs.cloud.google.com/iam/docs/manage-workload-identity-pools-providers)).
+
+1. Keep the local state the destroy left behind (the backend was disabled as in "New project", step 1).
+2. Restore the pool and the provider. The second command must print `ACTIVE`:
+
+```bash
+gcloud iam workload-identity-pools undelete github --location=global
+gcloud iam workload-identity-pools providers undelete github-actions --location=global --workload-identity-pool=github
+gcloud iam workload-identity-pools providers describe github-actions --location=global --workload-identity-pool=github --format="value(state)"
+```
+
+3. Import both:
+
+```bash
+terraform -chdir=infra/terraform/bootstrap import google_iam_workload_identity_pool.github projects/<PROJECT_ID>/locations/global/workloadIdentityPools/github
+terraform -chdir=infra/terraform/bootstrap import google_iam_workload_identity_pool_provider.github_actions projects/<PROJECT_ID>/locations/global/workloadIdentityPools/github/providers/github-actions
+```
+
+4. Continue with "New project", step 3. The plan creates the rest (`17 to add` here: the APIs, already enabled, are only added to the state).
+
+The images in the old registry are gone. The next CI run on `main` pushes a new one; point `newTag` in `deploy/k8s/overlays/gke/kustomization.yaml` to it. The repository secrets stay valid, because the provider name does not change.
 
 ## Verify
 
@@ -203,5 +229,5 @@ Docs: [spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spe
 
 - **The budget in `budget.tf` only sends alerts.** It never stops usage; the spend cap does. Free trial credits are excluded, so the alerts track gross cost.
 - **The state bucket has `deletion_policy = "PREVENT"`.** Any plan that would delete it fails.
-- **A deleted Workload Identity pool ID cannot be reused for about 30 days.**
+- **A deleted Workload Identity pool or provider ID cannot be reused for 30 days.** Restore it with `undelete` instead (see "Rebuild after `terraform destroy`").
 - **Two Trivy findings on the state bucket are accepted risks:** no CMEK (GCP-0066) and no usage logs (GCP-0077). They are ignored inline in `state_bucket.tf`.

@@ -59,6 +59,12 @@ The main choices, with the options that were rejected and why. Each one was made
 - **Rejected:** the SDK's retry alone (cannot log attempts); both layers (multiplies attempts); sending the cause to the client (it stays in the log).
 - **Trade-off:** a request cancelled at 25 s is still billed by Vertex AI.
 
+## Only billable resources are torn down
+
+- **Chosen:** at the end of each session and of the project, only the `platform` stack (cluster, nodes, load balancer) is destroyed. The `bootstrap` stack and the Vertex AI spend cap stay, so CI keeps pushing images and a GKE demo needs only `platform` and a deploy.
+- **Rejected:** destroying `bootstrap` too. All images would be lost, and a deleted Workload Identity pool or provider ID cannot be reused for 30 days, so a rebuild needs `undelete` and `import` instead of a plain `apply`.
+- **Trade-off:** image and state storage cost a few cents a month while `bootstrap` exists.
+
 ## BusyBox upgraded at build time
 
 - **Chosen:** the pinned `node:26-alpine` base image still ships BusyBox `1.38.0-r9` with known CVEs, while the Alpine repository has `r13`. The runtime stage runs `apk upgrade` for `busybox`, `busybox-binsh` and `ssl_client`.
