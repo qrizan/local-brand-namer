@@ -4,7 +4,7 @@ A small web app that suggests business names for the Indonesian market. The user
 
 ![Demo Local Brand Namer](screenshots/demo.png)
 
-This is a learning project. The app was moved from Cloudflare to Google Cloud to practise Terraform, Kubernetes, and GCP. It is not a production service.
+This is a learning project. The app was moved from Cloudflare to Google Cloud to practise Terraform, Kubernetes, and GCP. It is not a production service. Results, test scenarios, and design decisions are in [documentations/](documentations/README.md).
 
 ## Status
 
