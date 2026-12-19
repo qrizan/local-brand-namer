@@ -94,8 +94,8 @@ terraform -chdir=infra/terraform/platform destroy
 
 ## Things to know
 
-- **Cost per hour while it runs:** two `e2-medium` nodes at $0.03350571/hour each in `us-central1`, their boot disks, and VPC Flow Logs at $0.25/GiB. The cluster management fee is covered by the GKE free tier for one zonal cluster per billing account.
+- **It costs money every hour it runs.** Rates are in [cost](../../../documentations/README.md#cost); destroy it at the end of each session.
 - **No default node pool.** The cluster sets neither `initial_node_count` nor `node_config`, which requires GKE 1.36.4-gke.1469000 or later. The nodes come from `google_container_node_pool.main`.
-- **Boot disks are 30 GB.** `pd-balanced` counts against the regional `SSD_TOTAL_GB` quota. With the 100 GB default, three nodes during a surge upgrade would need 300 GB.
+- **Boot disks are 30 GB.** `pd-balanced` counts against the regional `SSD_TOTAL_GB` quota, 250 GB in this project. With the 100 GB default, three nodes during a surge upgrade would need 300 GB.
 - **Trivy GCP-0061 (no master authorized networks) is ignored inline in `cluster.tf`.** Authorized networks filter the IP-based endpoints, which are disabled.
 - **The Workload Identity binding in `iam_app.tf` must match the Kubernetes ServiceAccount** the app runs as: namespace `local-brand-namer`, name `local-brand-namer`.

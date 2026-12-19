@@ -9,7 +9,7 @@ Permanent GCP foundation for this project. It is created once and kept; only the
 | `artifact_registry.tf` | Docker repository `app`; keeps the 5 newest image versions |
 | `wif_github.tf` | Workload Identity pool `github` and provider `github-actions` (one repository, `main` only) |
 | `iam_ci.tf` | `roles/artifactregistry.writer` on `app` for that repository |
-| `budget.tf` | Monthly budget alert at 50/90/100% (alerts only, no cap) |
+| `budget.tf` | Monthly budget alert at 50/90/100% |
 
 Values in angle brackets are placeholders. Never commit real IDs.
 
@@ -229,5 +229,4 @@ Docs: [spend caps](https://docs.cloud.google.com/billing/docs/how-to/budgets-spe
 
 - **The budget in `budget.tf` only sends alerts.** It never stops usage; the spend cap does. Free trial credits are excluded, so the alerts track gross cost.
 - **The state bucket has `deletion_policy = "PREVENT"`.** Any plan that would delete it fails.
-- **A deleted Workload Identity pool or provider ID cannot be reused for 30 days.** Restore it with `undelete` instead (see "Rebuild after `terraform destroy`").
 - **Two Trivy findings on the state bucket are accepted risks:** no CMEK (GCP-0066) and no usage logs (GCP-0077). They are ignored inline in `state_bucket.tf`.

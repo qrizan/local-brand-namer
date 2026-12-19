@@ -1,6 +1,6 @@
 # Scenarios
 
-Each scenario follows the same loop: run it, observe the symptom, find the root cause from events and logs, fix it in one pull request with a version tag, then run it again. The first version of the manifests was kept simple on purpose, so the scenarios would show what it lacked.
+Each scenario follows the same loop: run it, observe the symptom, find the root cause from events and logs, fix it (most fixes have a version tag), then run it again. The first version of the manifests was kept simple on purpose, so the scenarios would show what it lacked.
 
 kind ran the app in mock mode (no cloud). GKE ran it behind a Gateway load balancer, in mock mode at first and in vertex mode for the Vertex AI failure test.
 

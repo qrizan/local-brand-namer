@@ -6,16 +6,16 @@ The main choices, with the options that were rejected and why. Each one was made
 
 - **Chosen:** Vertex AI, called with Application Default Credentials on a laptop and Workload Identity Federation for GKE in the cluster. A `mock` provider with fixed data is used in CI, the smoke test and kind.
 - **Rejected:** the Gemini API (Google AI Studio) free tier. It authenticates with an API key; its free tier data may be used to improve Google's products and read by human reviewers; Free Trial credits do not pay for it.
-- **Trade-off:** a Free Trial billing account can be refused by Gemini on Vertex AI with `403`. The mock provider kept every other part of the project working when that happened.
+- **Trade-off:** a Free Trial billing account can be refused by Vertex AI ([known limitations](README.md#known-limitations)). The mock provider kept every other part of the project working when that happened.
 
 ## GKE Standard, zonal, 2 × `e2-medium`
 
 - **Chosen:** one zonal Standard cluster in `us-central1-a`, one node pool with 2 fixed `e2-medium` nodes, 30 GB `pd-balanced` boot disks, private nodes, control plane reached only through the DNS-based endpoint.
 - **Rejected:**
-  - Autopilot: "GKE shuts down and replaces the node immediately and ignores any configured PodDisruptionBudgets" on drain, so the node drain test could not check the PodDisruptionBudget. This outweighed its lower cost, about $1 to $2 less per 30 hours.
+  - Autopilot: "GKE shuts down and replaces the node immediately and ignores any configured PodDisruptionBudgets" on drain, so the node drain test could not check the PodDisruptionBudget.
   - Standard regional: the $0.10/hour cluster fee is not covered by the free tier.
   - `e2-small`: about 1.4 GiB allocatable memory per node, while the memory used by GKE system Pods was not known yet. `e2-standard-2`: twice the price, capacity not needed.
-- **Trade-off:** node capacity is our problem. GKE system Pods reserve 639m to 851m of 940m CPU per node, which caused the stuck rollout and the preemption during the node drain.
+- **Trade-off:** node capacity is ours to manage. GKE system Pods leave little CPU on each node, which caused the [stuck rollout](scenarios.md#rollout-stuck-on-cpu) and the [preemption during the node drain](scenarios.md#node-drain-on-gke).
 
 ## CI to Google Cloud through Workload Identity Federation, no service account
 
@@ -39,7 +39,7 @@ The main choices, with the options that were rejected and why. Each one was made
 
 - **Chosen:** the committed `gke` overlay holds everything except the project ID. A git-ignored `gke-project` overlay adds the image registry path and `GOOGLE_CLOUD_PROJECT` on top of it.
 - **Rejected:** committing the ID; a placeholder edited before each apply (the real ID sits in a tracked file during the session); reading the ID from the GKE metadata server (code change that compose and kind cannot test).
-- **Trade-off:** the `gke-project` folder must be recreated on a new machine; the root README shows its content.
+- **Trade-off:** the `gke-project` folder must be recreated on a new machine; [Running the app](running.md#gke) shows its content.
 
 ## Rolling update without surge
 
@@ -50,7 +50,7 @@ The main choices, with the options that were rejected and why. Each one was made
 ## `preStop` sleep before SIGTERM
 
 - **Chosen:** `lifecycle.preStop.sleep.seconds: 20`, grace period 30 s, in the base manifest.
-- **Rejected:** delaying `server.close()` in the app (code change for what Kubernetes already provides); `preStop` `exec sleep` (needs a shell in the image); load balancer connection draining (it only helps requests already running after the endpoint is removed; the failures happened before that).
+- **Rejected:** delaying `server.close()` in the app (code change for what Kubernetes already provides); `preStop` `exec` running `sleep` (depends on binaries in the image; the built-in `sleep` action is stable since Kubernetes 1.34); load balancer connection draining (it only helps requests already running after the endpoint is removed; the failures happened before that).
 - **Trade-off:** every stopping Pod stays about 20 s longer.
 
 ## One retry layer with a deadline
@@ -58,12 +58,6 @@ The main choices, with the options that were rejected and why. Each one was made
 - **Chosen:** one retry in the app, only for `408`, `429`, `500`, `502`, `503`, `504`, `529`; 2 attempts, 1 s apart; a 25 s deadline per request; one log line per failed attempt. The SDK's own retry stays off.
 - **Rejected:** the SDK's retry alone (cannot log attempts); both layers (multiplies attempts); sending the cause to the client (it stays in the log).
 - **Trade-off:** a request cancelled at 25 s is still billed by Vertex AI.
-
-## Only billable resources are torn down
-
-- **Chosen:** at the end of each session and of the project, only the `platform` stack (cluster, nodes, load balancer) is destroyed. The `bootstrap` stack and the Vertex AI spend cap stay, so CI keeps pushing images and a GKE demo needs only `platform` and a deploy.
-- **Rejected:** destroying `bootstrap` too. All images would be lost, and a deleted Workload Identity pool or provider ID cannot be reused for 30 days, so a rebuild needs `undelete` and `import` instead of a plain `apply`.
-- **Trade-off:** image and state storage cost a few cents a month while `bootstrap` exists.
 
 ## BusyBox upgraded at build time
 
