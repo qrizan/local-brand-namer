@@ -42,7 +42,7 @@ Container images in Artifact Registry, tagged with the commit SHA. CI pushes one
 
 ![Artifact Registry images](screenshots/01-ar-repo-images.png)
 
-Cleanup policies keep the 5 most recent images and delete the others. The screenshot above still shows 8: the policies run as a periodic background job, and changes take effect within about a day ([cleanup policy overview](https://docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy-overview)). Whether the older 3 were removed later was not checked.
+Cleanup policies keep the 5 most recent images and delete the others. They run as a periodic background job, not on every push, so the repository can hold more than 5 for a while; the screenshot above shows 8 ([cleanup policy overview](https://docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy-overview)).
 
 ![Artifact Registry cleanup policies](screenshots/02-ar-cleanup-policy.png)
 
@@ -87,8 +87,7 @@ Load balancer `503` with `failed_to_connect_to_backend` during the rolling updat
 | Cluster management fee | $0.10/hour, covered by the GKE free tier for one zonal cluster |
 | 2 × `e2-medium` nodes, `us-central1` | $0.067/hour |
 | Gateway forwarding rule | $0.025/hour |
-| Boot disks, VPC Flow Logs ($0.25/GiB) | Not measured per hour |
-| Gemini 3.8 Flash | $1.5 / $7.5 per 1M input/output tokens from 1 Jan 2027; the earlier rate was not recorded |
+| Gemini 3.8 Flash | Per input and output token, see [Vertex AI pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing) |
 
 The budget screenshot shows gross cost, because credits are excluded on purpose.
 
@@ -100,4 +99,4 @@ The budget screenshot shows gross cost, because credits are excluded on purpose.
 | Rate limit counted in each Pod's memory | With 3 replicas one client can get up to 3 × 30 requests per 15 minutes |
 | GKE system Pods reserve 639m to 851m of the 940m CPU per `e2-medium` node | During a node drain an app Pod was preempted; users saw no errors, but the app ran on 2 of 3 Pods until the node came back ([node drain](scenarios.md#node-drain-on-gke)) |
 | Requests fail for a few minutes after the Gateway reports `PROGRAMMED` (connection reset, then `502`) | Cause not investigated |
-| A Free Trial billing account can be refused by Vertex AI with `403` ("eligible paid billing account") | Refused on 10 Dec; on 17 Dec calls worked again, and one call was refused again that day; mock mode is not affected |
+| A Free Trial billing account can be refused by Vertex AI with `403` ("eligible paid billing account") | Calls were refused on some days and worked on others; mock mode is not affected |
