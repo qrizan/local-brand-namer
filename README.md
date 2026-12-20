@@ -4,7 +4,10 @@ A web app that suggests business names for the Indonesian market. The user descr
 
 ![Demo Local Brand Namer](screenshots/demo.png)
 
-The app runs on GKE and calls Gemini on Vertex AI. All infrastructure is Terraform and deployments use Kustomize. It is a learning project, not a production service.
+The app runs on GKE and calls Gemini on Vertex AI. All infrastructure is Terraform and deployments use Kustomize.
+
+> [!NOTE]
+> This is a learning project for building cloud infrastructure, not a production service. The app is kept small on purpose so the work stays on the infrastructure: networking, identity, CI, deployment, and failures caused on purpose. An app this size would not need a Kubernetes cluster; a single container on a serverless platform would be enough.
 
 ## Architecture
 
