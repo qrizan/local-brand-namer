@@ -35,7 +35,7 @@ Errors return `{"error": "<message>"}` with `400` (invalid input), `429` (rate l
 
 ## Local
 
-Requires Node.js 22.12 or later (the container uses Node.js 26).
+Requires Node.js 26, the version used by CI and the container.
 
 ```bash
 npm install

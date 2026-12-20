@@ -95,8 +95,6 @@ Then run `plan`. It should report `No changes`.
 
 The state bucket does not exist yet. Create it with local state first, then move the state into it.
 
-Tested on 18 Dec 2026 during the rebuild described in "Rebuild after `terraform destroy`". There, the local state came from the destroyed stack instead of a fresh `init`, and step 6 ran only `plan`.
-
 1. Disable the GCS backend for the first run:
 
 ```bash
